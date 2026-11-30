@@ -1,0 +1,655 @@
+title: Энергия
+path: energy
+icon: mdi:lightning-bolt
+type: custom:grid-layout
+layout:
+  grid-gap: 14px
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 0.88fr) minmax(340px, 1fr)
+  grid-template-areas: |
+    "recommendations sankey sankey"
+    "summary stats donut"
+  grid-template-rows: auto auto auto
+  mediaquery:
+    "(max-width: 1280px)":
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr)
+      grid-template-areas: |
+        "recommendations sankey"
+        "spacer spacer"
+        "summary donut"
+        "stats donut"
+      grid-template-rows: auto 80px auto auto
+    "(max-width: 800px)":
+      grid-template-columns: 1fr
+      grid-template-areas: |
+        "recommendations"
+        "sankey"
+        "spacer"
+        "summary"
+        "stats"
+        "donut"
+      grid-template-rows: auto auto 40px auto auto auto
+card_mod:
+  style: |
+    :host {
+      background: #000000 !important;
+      --primary-background-color: #000000 !important;
+      --secondary-background-color: #000000 !important;
+      --ha-card-background: #000000 !important;
+      --card-background-color: #000000 !important;
+      --lovelace-background: #000000 !important;
+    }
+
+    #view,
+    .view,
+    hui-view,
+    .content,
+    ha-app-layout,
+    #root {
+      background: #000000 !important;
+    }
+cards:
+  - type: vertical-stack
+    view_layout:
+      grid-area: recommendations
+    cards:
+      - type: markdown
+        content: |
+          ### ⚡ Рекомендации энергетики
+
+          **{{ states('input_text.energetika_tekushchaia_rekomendatsiia') }}**
+
+          {{ states('input_text.energetika_opisanie_rekomendatsii') }}
+        card_mod:
+          style: |
+            ha-card {
+              background: transparent !important;
+              border: none !important;
+              box-shadow: none !important;
+              padding: 12px !important;
+              height: auto !important;
+              min-height: 170px;
+              overflow: visible !important;
+            }
+            ha-markdown {
+              color: #d7e5f5;
+              font-size: 13px;
+              line-height: 1.4;
+            }
+      - type: horizontal-stack
+        cards:
+          - type: button
+            name: В работу
+            show_icon: false
+            tap_action:
+              action: perform-action
+              perform_action: script.turn_on
+              target:
+                entity_id: script.energetika_priniat_rekomendatsiiu
+            card_mod:
+              style: |
+                ha-card {
+                  background: #243a52 !important;
+                  color: #d8eaff !important;
+                  border: 1px solid #34485f !important;
+                  border-radius: 10px !important;
+                  box-shadow: none !important;
+                  height: 38px !important;
+                  min-height: 38px !important;
+                  padding: 0 !important;
+                  font-size: 12px !important;
+                  font-weight: 600 !important;
+                }
+          - type: button
+            name: Не сейчас
+            show_icon: false
+            tap_action:
+              action: perform-action
+              perform_action: script.turn_on
+              target:
+                entity_id: script.energetika_otlozhit_rekomendatsiiu
+            card_mod:
+              style: |
+                ha-card {
+                  background: #182333 !important;
+                  color: #a8c9f0 !important;
+                  border: 1px solid #34485f !important;
+                  border-radius: 10px !important;
+                  box-shadow: none !important;
+                  height: 38px !important;
+                  min-height: 38px !important;
+                  padding: 0 !important;
+                  font-size: 12px !important;
+                  font-weight: 500 !important;
+                }
+    card_mod:
+      style: |
+        ha-card {
+          background: #000000 !important;
+          border: 1px solid rgba(255,255,255,0.08) !important;
+          border-radius: 18px !important;
+          box-shadow: none !important;
+          overflow: hidden;
+        }
+  - type: custom:sankey-chart
+    layout: auto
+    height: 200
+    unit_prefix: k
+    round: 1
+    convert_units_to: ""
+    co2_intensity_entity: sensor.co2_signal_co2_intensity
+    min_box_size: 3
+    min_box_distance: 3
+    min_state: 0
+    show_states: true
+    show_units: true
+    box_thickness: 15
+    connection_margin: 0
+    gas_co2_intensity: 2351.6459999999997
+    show_names: true
+    show_values: true
+    display_zero_values: true
+    show_icons: false
+    sort_by: none
+    nodes:
+      - id: sensor.monitor_in_obshchee_mesiachnoe_potreblenie
+        name: Сеть
+        section: 0
+        color: "#f9c74f"
+      - id: sensor.sockets_kitchen
+        name: Розетки на кухне
+        section: 1
+        color: "#ff8080"
+      - id: sensor.socket_kitchen_mesiachnoe_potreblenie_rozetka_kukhnia
+        name: Розетка кухня
+        section: 2
+        color: "#7bd389"
+      - id: sensor.sp3s_16a_broadlink_light
+        name: Свет раст.
+        section: 2
+        color: "#7bd389"
+      - id: sensor.dishwasher
+        name: Посудомойка
+        section: 2
+        color: "#ff8080"
+      - id: sensor.varka_mes_potreblenie
+        name: Варочная пнл
+        section: 2
+        color: "#ff8080"
+      - id: sensor.oven
+        name: Духовка
+        section: 2
+        color: "#ff8080"
+      - id: sensor.new_socket_panel_mesiachnoe_potreblenie_osveshchenie
+        name: Освещение
+        section: 2
+        color: "#ff7f7f"
+      - id: sensor.breaker_balkon_potreblenie_balkon_za_mesiats
+        name: Балкон
+        section: 2
+        color: "#36a3eb"
+      - id: sensor.guest_light_mes_potreblenie
+        name: Свет гст
+        section: 2
+        color: "#7bd389"
+      - id: sensor.sockets_living
+        name: Розетки жл
+        section: 2
+        color: "#7bd389"
+      - id: sensor.sockets_bath
+        name: Розетки ванна
+        section: 2
+        color: "#7bd389"
+      - id: sensor.sockets_rooms
+        name: Розетки в комнатах
+        section: 2
+        color: "#7bd389"
+      - id: sensor.lights_share
+        name: Свет общий
+        section: 2
+        color: "#7bd389"
+    links:
+      - source: sensor.monitor_in_obshchee_mesiachnoe_potreblenie
+        target: sensor.sockets_kitchen
+      - source: sensor.sockets_kitchen
+        target: sensor.socket_kitchen_mesiachnoe_potreblenie_rozetka_kukhnia
+      - source: sensor.sockets_kitchen
+        target: sensor.sp3s_16a_broadlink_light
+      - source: sensor.monitor_in_obshchee_mesiachnoe_potreblenie
+        target: sensor.dishwasher
+      - source: sensor.monitor_in_obshchee_mesiachnoe_potreblenie
+        target: sensor.varka_mes_potreblenie
+      - source: sensor.monitor_in_obshchee_mesiachnoe_potreblenie
+        target: sensor.oven
+      - source: sensor.monitor_in_obshchee_mesiachnoe_potreblenie
+        target: sensor.breaker_balkon_potreblenie_balkon_za_mesiats
+      - source: sensor.monitor_in_obshchee_mesiachnoe_potreblenie
+        target: sensor.new_socket_panel_mesiachnoe_potreblenie_osveshchenie
+      - source: sensor.monitor_in_obshchee_mesiachnoe_potreblenie
+        target: sensor.guest_light_mes_potreblenie
+      - source: sensor.monitor_in_obshchee_mesiachnoe_potreblenie
+        target: sensor.sockets_living
+      - source: sensor.monitor_in_obshchee_mesiachnoe_potreblenie
+        target: sensor.sockets_bath
+      - source: sensor.monitor_in_obshchee_mesiachnoe_potreblenie
+        target: sensor.sockets_rooms
+      - source: sensor.monitor_in_obshchee_mesiachnoe_potreblenie
+        target: sensor.lights_share
+    view_layout:
+      grid-area: sankey
+    card_mod:
+      style: |
+        ha-card {
+          height: 240px;
+          min-height: 240px;
+          border-radius: 18px;
+          overflow: hidden;
+          background: #000000;
+          border: 1px solid rgba(255,255,255,0.08);
+          box-shadow: none;
+        }
+  - type: custom:hui-element
+    card_type: custom:helios-card
+    home-latitude: REPLACE_WITH_HOME_LATITUDE
+    home-longitude: REPLACE_WITH_HOME_LONGITUDE
+    map-style: minimal
+    show-labels: true
+    shadows-enabled: true
+    shadow-opacity: 0.32
+    building-opacity: 0.15
+    display-radius: 500
+    building-real-size: false
+    building-height: 3
+    auto-rotate-enabled: false
+    lidar-precision: medium
+    display-update-frequency-per-hour: 4
+    card_mod:
+      style: |
+        ha-card {
+          border-radius: 20px !important;
+          overflow: hidden !important;
+          border: none !important;
+          box-shadow: none !important;
+          background: transparent !important;
+        }
+
+        :host {
+          border-radius: 20px !important;
+          overflow: hidden !important;
+        }
+    style:
+      top: 70%
+      left: 18.5%
+      width: 30%
+      height: 35%
+      transform: translate(-50%, -50%)
+  - type: custom:stack-in-card
+    view_layout:
+      grid-area: stats
+    cards:
+      - type: horizontal-stack
+        cards:
+          - type: custom:button-card
+            entity: sensor.monitoring_in_voltage
+            name: Напряжение
+            show_icon: false
+            show_state: true
+            tap_action:
+              action: more-info
+            state_display: |
+              [[[
+                return (Number(entity.state) || 0).toFixed(1) + ' V';
+              ]]]
+            styles:
+              card:
+                - height: 80px
+                - border-radius: 0px
+                - box-shadow: none
+                - border: 1px solid rgba(255,255,255,0.08)
+                - background: "#000000"
+              grid:
+                - grid-template-areas: "\"n\" \"s\""
+                - justify-items: center
+                - align-items: center
+              name:
+                - font-size: 13px
+                - font-weight: 500
+                - color: rgba(255,255,255,0.85)
+              state:
+                - font-size: 28px
+                - font-weight: 300
+                - color: rgba(255,255,255,0.92)
+          - type: custom:button-card
+            entity: sensor.monitoring_in_current
+            name: Ток
+            show_icon: false
+            show_state: true
+            tap_action:
+              action: more-info
+            state_display: |
+              [[[
+                return (Number(entity.state) || 0).toFixed(2) + ' A';
+              ]]]
+            styles:
+              card:
+                - height: 80px
+                - border-radius: 0px
+                - box-shadow: none
+                - border: 1px solid rgba(255,255,255,0.08)
+                - background: "#000000"
+              grid:
+                - grid-template-areas: "\"n\" \"s\""
+                - justify-items: center
+                - align-items: center
+              name:
+                - font-size: 13px
+                - font-weight: 500
+                - color: rgba(255,255,255,0.85)
+              state:
+                - font-size: 28px
+                - font-weight: 300
+                - color: rgba(255,255,255,0.92)
+      - type: horizontal-stack
+        cards:
+          - type: custom:button-card
+            entity: sensor.monitoring_in_ac_frequency
+            name: Частота
+            show_icon: false
+            show_state: true
+            tap_action:
+              action: more-info
+            state_display: |
+              [[[
+                return (Number(entity.state) || 0).toFixed(2) + ' Hz';
+              ]]]
+            styles:
+              card:
+                - height: 80px
+                - border-radius: 0px
+                - box-shadow: none
+                - border: 1px solid rgba(255,255,255,0.08)
+                - background: "#000000"
+              grid:
+                - grid-template-areas: "\"n\" \"s\""
+                - justify-items: center
+                - align-items: center
+              name:
+                - font-size: 13px
+                - font-weight: 500
+                - color: rgba(255,255,255,0.85)
+              state:
+                - font-size: 28px
+                - font-weight: 300
+                - color: rgba(255,255,255,0.92)
+          - type: custom:button-card
+            entity: sensor.monitor_in_obshchee_mesiachnoe_potreblenie
+            name: За месяц
+            show_icon: false
+            show_state: true
+            tap_action:
+              action: more-info
+            state_display: |
+              [[[
+                return (Number(entity.state) || 0).toFixed(2) + ' kWh';
+              ]]]
+            styles:
+              card:
+                - height: 80px
+                - border-radius: 0px
+                - box-shadow: none
+                - border: 1px solid rgba(255,255,255,0.08)
+                - background: "#000000"
+              grid:
+                - grid-template-areas: "\"n\" \"s\""
+                - justify-items: center
+                - align-items: center
+              name:
+                - font-size: 13px
+                - font-weight: 500
+                - color: rgba(255,255,255,0.85)
+              state:
+                - font-size: 28px
+                - font-weight: 300
+                - color: rgba(255,255,255,0.92)
+      - type: horizontal-stack
+        cards:
+          - type: custom:button-card
+            entity: sensor.monitoring_in_power
+            name: Текущее потребление
+            show_icon: false
+            show_state: true
+            tap_action:
+              action: more-info
+            state_display: |
+              [[[
+                return (Number(entity.state) || 0).toFixed(2) + ' W';
+              ]]]
+            styles:
+              card:
+                - height: 80px
+                - border-radius: 0px
+                - box-shadow: none
+                - border: 1px solid rgba(255,255,255,0.08)
+                - background: "#000000"
+              grid:
+                - grid-template-areas: "\"n\" \"s\""
+                - justify-items: center
+                - align-items: center
+              name:
+                - font-size: 13px
+                - font-weight: 500
+                - color: rgba(255,255,255,0.85)
+              state:
+                - font-size: 28px
+                - font-weight: 300
+                - color: rgba(255,255,255,0.92)
+    card_mod:
+      style: |
+        :host {
+          display: block;
+          background: #000000 !important;
+          border-radius: 18px !important;
+          overflow: hidden !important;
+        }
+
+        ha-card {
+          background: #000000 !important;
+          border-radius: 18px !important;
+          border: 1px solid rgba(255,255,255,0.08) !important;
+          box-shadow: none !important;
+          overflow: hidden !important;
+          min-height: 320px;
+        }
+  - type: horizontal-stack
+    cards:
+      - type: custom:apexcharts-card
+        chart_type: donut
+        apex_config:
+          chart:
+            height: 260
+            parentHeightOffset: 0
+            redrawOnParentResize: true
+          legend:
+            show: false
+          plotOptions:
+            pie:
+              offsetX: -48
+              customScale: 0.82
+              dataLabels:
+                minAngleToShowLabel: 15
+              donut:
+                size: 72%
+          dataLabels:
+            enabled: true
+            offset: 0
+            style:
+              fontSize: 11px
+              fontWeight: 600
+            dropShadow:
+              enabled: false
+          stroke:
+            width: 0
+          tooltip:
+            theme: dark
+        series:
+          - entity: sensor.breaker_balkon_potreblenie_balkon_za_mesiats
+            name: Балкон
+            color: "#fca311"
+          - entity: sensor.guest_light_mes_potreblenie
+            name: Освещение
+            color: "#36a3eb"
+          - entity: sensor.varka_mes_potreblenie
+            name: Варочная панель
+            color: "#ff6b6b"
+          - entity: sensor.sockets_kitchen
+            name: Розетки на кухне
+            color: "#af6b4a"
+          - entity: sensor.oven
+            name: Духовка
+            color: "#bf7b4c"
+          - entity: sensor.dishwasher
+            name: Посудомойка
+            color: "#ef8b4c"
+          - entity: sensor.sockets_living
+            name: Розетки жл кмнт
+            color: "#aaaaaa"
+          - entity: sensor.sockets_bath
+            name: Розетки ванна
+            color: "#aaafff"
+          - entity: sensor.sockets_rooms
+            name: Розетки в комнатах
+            color: "#aaffff"
+          - entity: sensor.lights_share
+            name: Свет общий
+            color: "#afa4ff"
+        card_mod:
+          style: |
+            ha-card {
+              border: none !important;
+              border-radius: 0 !important;
+              background: transparent !important;
+              box-shadow: none !important;
+              padding: 0 !important;
+              overflow: visible !important;
+            }
+      - type: custom:button-card
+        show_icon: false
+        show_name: false
+        show_state: false
+        tap_action:
+          action: none
+        triggers_update:
+          - sensor.breaker_balkon_potreblenie_balkon_za_mesiats
+          - sensor.guest_light_mes_potreblenie
+          - sensor.varka_mes_potreblenie
+          - sensor.sockets_kitchen
+          - sensor.oven
+          - sensor.dishwasher
+          - sensor.sockets_living
+          - sensor.sockets_bath
+          - sensor.sockets_rooms
+          - sensor.lights_share
+        custom_fields:
+          legend: |
+            [[[
+              const items = [
+                ['Балкон', 'sensor.breaker_balkon_potreblenie_balkon_za_mesiats', '#fca311'],
+                ['Освещение', 'sensor.guest_light_mes_potreblenie', '#36a3eb'],
+                ['Варочная панель', 'sensor.varka_mes_potreblenie', '#ff6b6b'],
+                ['Розетки на кухне', 'sensor.sockets_kitchen', '#af6b4a'],
+                ['Духовка', 'sensor.oven', '#bf7b4c'],
+                ['Посудомойка', 'sensor.dishwasher', '#ef8b4c'],
+                ['Розетки жл кмнт', 'sensor.sockets_living', '#aaaaaa'],
+                ['Розетки ванна', 'sensor.sockets_bath', '#aaafff'],
+                ['Розетки в комнатах', 'sensor.sockets_rooms', '#aaffff'],
+                ['Свет общий', 'sensor.lights_share', '#afa4ff']
+              ];
+
+              return `
+                <div style="
+                  display:flex;
+                  flex-direction:column;
+                  gap:8px;
+                  width:100%;
+                  box-sizing:border-box;
+                ">
+                  ${items.map(([name, id, color]) => {
+                    const state = states[id]?.state;
+                    const number = Number(state);
+                    const valid = state !== undefined
+                      && state !== 'unknown'
+                      && state !== 'unavailable'
+                      && Number.isFinite(number);
+
+                    const value = valid
+                      ? number.toFixed(1) + ' kWh'
+                      : '—';
+
+                    return `
+                      <div style="
+                        display:flex;
+                        align-items:center;
+                        gap:5px;
+                        width:100%;
+                        min-height:20px;
+                      ">
+                        <span style="
+                          display:block;
+                          width:10px;
+                          height:10px;
+                          min-width:9px;
+                          border-radius:50%;
+                          background:${color};
+                        "></span>
+
+                        <span style="
+                          flex:1;
+                          min-width:0;
+                          font-size:11px;
+                          line-height:1.2;
+                          color:#e5e5e5;
+                          text-align:left;
+                          white-space:normal;
+                          overflow-wrap:break-word;
+                        ">${name}</span>
+
+                        <span style="
+                          flex:none;
+                          font-size:11px;
+                          font-weight:600;
+                          color:#ffffff;
+                          white-space:nowrap;
+                        ">${value}</span>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `;
+            ]]]
+        styles:
+          card:
+            - background: transparent
+            - border: none
+            - box-shadow: none
+            - border-radius: 0
+            - padding: 12px 12px 12px 4px
+            - min-height: 260px
+            - height: auto
+            - box-sizing: border-box
+          grid:
+            - grid-template-areas: "\"legend\""
+            - grid-template-columns: minmax(0,1fr)
+            - align-items: center
+          custom_fields:
+            legend:
+              - width: 100%
+              - text-align: left
+    card_mod:
+      style: |
+        ha-card {
+          background: #000000 !important;
+          border: 1px solid rgba(255,255,255,0.08);
+          border-radius: 18px;
+          box-shadow: none;
+          overflow: hidden;
+          min-width: 0;
+        }
