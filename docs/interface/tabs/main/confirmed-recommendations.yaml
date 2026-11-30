@@ -1,0 +1,45 @@
+# Подтверждённые элементы главной вкладки Robbie
+
+# ФРАГМЕНТ для актуализации опубликованного picture-elements.
+# Это НЕ полный рабочий YAML главной панели: его новая версия не присылалась.
+# Вкладка main/cards.yaml пока хранит исходную карточку от 27.11.2026.
+#
+# Значения трёх markdown-показателей (content):
+#
+# Активных агентов:
+#   **{{ states('sensor.aktivnye_agenty') | int(0) }}**<br>Активных агентов
+#
+# Новых идей:
+#   **{{ (states('counter.robbie_novye_rekomendatsii') | int(0))
+#       + (states('counter.energetika_novye_rekomendatsii') | int(0)) }}**<br>Новых идей
+#
+# В работе:
+#   **{{ states('todo.robbie_zadachi') | int(0) }}**<br>В работе
+#
+# Кнопки существующей карточки Robbie — tap_action:
+#
+# «В работу»:
+#   action: perform-action
+#   perform_action: script.turn_on
+#   target:
+#     entity_id: script.robbie_priniat_rekomendatsiiu
+#
+# «Не сейчас»:
+#   action: perform-action
+#   perform_action: script.turn_on
+#   target:
+#     entity_id: script.robbie_otlozhit_rekomendatsiiu
+#
+# Заголовок текущей рекомендации:
+#   {{ states('input_text.robbie_tekushchaia_rekomendatsiia') }}
+#
+# Описание:
+#   {{ states('input_text.robbie_opisanie_rekomendatsii') }}
+#
+# Остальные подтверждённые сущности:
+# todo.robbie_rekomendatsii
+# todo.robbie_otlozhennye
+# todo.robbie_zadachi
+# script.robbie_obnovit_rekomendatsiiu
+# binary_sensor.robbie_aktiven
+# card_mod оформления и точные координаты после переделок неизвестны.
