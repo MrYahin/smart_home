@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<defs><style>
+text{font-family:Arial,Helvetica,sans-serif;fill:#edf5fa} .muted{fill:#b0c2cd}.title{font-size:27px;font-weight:700}.small{font-size:20px}.label{font-size:22px;font-weight:700}.value{font-size:38px;font-weight:700}.card{fill:#142836;stroke:#375465;stroke-width:2}.line{stroke:#456274;stroke-width:1}.green{fill:#34d279}.yellow{fill:#f4c35d}.blue{fill:#66c8ff}.orange{fill:#f6a14e}
+</style><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#081823"/><stop offset="1" stop-color="#0b141e"/></linearGradient><linearGradient id="metal" x2=".2" y2="1"><stop stop-color="#7e9cad"/><stop offset="1" stop-color="#263d4c"/></linearGradient></defs>
+<rect width="1600" height="900" fill="url(#bg)"/>
+<rect width="1600" height="65" fill="#091e2c"/><text x="34" y="41" class="title">⌂  Home Assistant</text><text x="375" y="41" class="label">🚙 Автомобиль</text><text x="660" y="41" class="label" fill="#64c8f9">Обзор</text><text x="825" y="41" class="small">Задачи</text><text x="970" y="41" class="small">Датчики</text><text x="1270" y="41" class="small muted">Концепт · v1.0</text>
+<rect x="22" y="85" width="778" height="390" rx="18" class="card"/><rect x="816" y="85" width="762" height="390" rx="18" class="card"/>
+<text x="52" y="135" class="title">Mitsubishi Eclipse Cross</text><text x="52" y="171" class="small muted">2018 · 1.5 Turbo · CVT · 2WD</text>
+<rect x="52" y="205" width="230" height="104" rx="14" fill="#203d50"/><text x="72" y="239" class="small muted">Пробег</text><text x="72" y="290" class="value">150 000 км</text>
+<rect x="52" y="333" width="245" height="56" rx="28" fill="#914439"/><text x="74" y="369" class="label">⚠ Требует внимания</text>
+<!-- static schematic crossover, no highlighted components -->
+<path d="M338 309 L365 255 Q400 219 462 216 L588 216 Q639 217 670 257 L730 273 L755 300 L755 361 L333 361 L328 335 Z" fill="url(#metal)" stroke="#d4e5ef" stroke-width="4"/>
+<path d="M383 260 Q415 232 464 231 L579 231 Q618 233 647 263 Z" fill="#17303f" stroke="#bfd3de" stroke-width="3"/><path d="M488 231 L488 262 M643 267 L676 276" stroke="#bbd4e2" stroke-width="3"/><path d="M337 310 L382 313 M698 289 L747 299" stroke="#d5e5ee" stroke-width="5"/><path d="M355 348 L744 348" stroke="#9cbbc9" stroke-width="3"/><ellipse cx="432" cy="362" rx="45" ry="45" fill="#0c141c" stroke="#6b8494" stroke-width="7"/><ellipse cx="665" cy="362" rx="45" ry="45" fill="#0c141c" stroke="#6b8494" stroke-width="7"/><ellipse cx="432" cy="362" rx="24" ry="24" fill="#59798b"/><ellipse cx="665" cy="362" rx="24" ry="24" fill="#59798b"/>
+<text x="845" y="129" class="title">▤  Плановые задачи</text><text x="1528" y="129" text-anchor="end" class="small muted">Ближайшие</text>
+<line x1="844" x2="1545" y1="147" y2="147" class="line"/>
+<text x="848" y="184" class="label">Диагностика подвески</text><text x="848" y="210" class="small muted">Стуки на неровностях</text><text x="1515" y="197" text-anchor="end" class="small orange">Приоритет · ближайшее время</text>
+<line x1="844" x2="1545" y1="230" y2="230" class="line"/>
+<text x="848" y="267" class="label">Замена антифриза</text><text x="848" y="293" class="small muted">Заводской · уточнить регламент</text><text x="1515" y="280" text-anchor="end" class="small yellow">Ближайшее ТО</text>
+<line x1="844" x2="1545" y1="315" y2="315" class="line"/>
+<text x="848" y="351" class="label">Масло и фильтр</text><text x="848" y="377" class="small muted">Интервал 10 000 км</text><text x="1515" y="365" text-anchor="end" class="small yellow">Уточнить пробег ТО</text>
+<line x1="844" x2="1545" y1="397" y2="397" class="line"/><text x="848" y="435" class="small">Контроль тормозов и шин</text><text x="1515" y="435" text-anchor="end" class="small blue">На очередном ТО</text>
+<rect x="22" y="495" width="542" height="375" rx="18" class="card"/><rect x="580" y="495" width="430" height="375" rx="18" class="card"/><rect x="1026" y="495" width="552" height="375" rx="18" class="card"/>
+<text x="52" y="541" class="title">Состояние систем</text>
+<rect x="49" y="565" width="226" height="83" rx="12" fill="#1d3848"/><text x="67" y="598" class="label">Двигатель</text><text x="67" y="625" class="small muted">Нет симптомов*</text>
+<rect x="292" y="565" width="244" height="83" rx="12" fill="#1d3848"/><text x="310" y="598" class="label">CVT</text><text x="310" y="625" class="small green">Жалоб нет</text>
+<rect x="49" y="666" width="226" height="83" rx="12" fill="#1d3848"/><text x="67" y="697" class="label">Охлаждение</text><text x="67" y="725" class="small yellow">Проверить срок</text>
+<rect x="292" y="666" width="244" height="83" rx="12" fill="#1d3848"/><text x="310" y="697" class="label">Подвеска</text><text x="310" y="725" class="small orange">Есть стуки</text><text x="50" y="802" class="small muted">* По истории, не диагностика датчиков</text>
+<text x="607" y="541" class="title">Датчики</text>
+<rect x="608" y="565" width="181" height="115" rx="12" fill="#1d3848"/><text x="626" y="606" class="label">АКБ</text><text x="626" y="644" class="small muted">Нет данных</text>
+<rect x="802" y="565" width="181" height="115" rx="12" fill="#1d3848"/><text x="820" y="606" class="label">ОЖ</text><text x="820" y="644" class="small muted">Нет данных</text>
+<rect x="608" y="697" width="181" height="115" rx="12" fill="#1d3848"/><text x="626" y="738" class="label">OBD</text><text x="626" y="776" class="small muted">Не подключён</text>
+<rect x="802" y="697" width="181" height="115" rx="12" fill="#1d3848"/><text x="820" y="738" class="label">Шины</text><text x="820" y="776" class="small muted">Нет данных</text>
+<text x="1055" y="541" class="title">Автомобильный агент</text><rect x="1052" y="563" width="496" height="234" rx="14" fill="#153c37" stroke="#2aa77e" stroke-width="2"/><text x="1075" y="614" class="label">Рекомендация</text><text x="1075" y="657" class="small">Диагностировать источник стуков</text><text x="1075" y="689" class="small">подвески до покупки запчастей.</text><text x="1075" y="739" class="small">Антифриз — включить в план ТО.</text><text x="1056" y="845" class="small muted">Макет · без подключения к HA</text>
+</svg>
