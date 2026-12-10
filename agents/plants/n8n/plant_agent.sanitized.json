@@ -1,0 +1,988 @@
+{
+  "name": "plant_agent",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1376,
+        -32
+      ],
+      "id": "00339f4c-518c-5260-b01d-fe182e868f47",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://home-assistant.example.invalid/api/template",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "template",
+              "value": "[\n{%- for plant in states.plant %}\n  {%- set device = device_id(plant.entity_id) %}\n  {%- set ids = (device_entities(device) | sort) if device else [plant.entity_id] %}\n  {%- set result = namespace(sensors=[]) %}\n  {%- for sensor in expand(ids) if sensor.domain == 'sensor' %}\n    {%- set result.sensors = result.sensors + [{\n      'entity_id': sensor.entity_id,\n      'name': sensor.name,\n      'source_entity_id': sensor.attributes.get('external_sensor'),\n      'device_class': sensor.attributes.get('device_class'),\n      'unit': sensor.attributes.get('unit_of_measurement'),\n      'state': sensor.state,\n      'last_updated': sensor.last_updated.isoformat()\n    }] %}\n  {%- endfor %}\n  {{ {\n    'plant_entity_id': plant.entity_id,\n    'name': plant.name,\n    'species': plant.attributes.get('species_original') or plant.attributes.get('species'),\n    'entity_ids': ids,\n    'sensors': result.sensors\n  } | to_json }}{% if not loop.last %},{% endif %}\n{%- endfor %}\n]"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -1200,
+        -32
+      ],
+      "id": "82e48d08-a03b-51d0-b34b-0902af337242",
+      "name": "Инвентаризация растений HA",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.delivery_channel === 'max'\n  ? `Ответь на русском в личном чате MAX. Сообщение пользователя:\n${$json.chatInput || '(фото без подписи)'}\n\nРезультат анализа фото:\n${JSON.stringify($json.plant_recognition ?? null)}\n\nИспользуй read_plant_context для поиска растения по названию или виду.\nЕсли найдено несколько растений или вид по фото неясен, попроси уточнить.\nЕсли вид определён только по фото, обозначь его как предположение.\nРазделяй признаки на фото, справочные параметры ухода и суточные\nсводки из PostgreSQL. Указывай дату сводки. Если данных нет, скажи об этом.\nПо одному фото не делай вывод о динамике роста. Ответь кратко.`\n  : `Вызови read_plant_context с параметром plant = \"*\".\nПодготовь краткий отчёт по всем растениям за последние 7 завершённых дней.\nДля каждого назови дату последней сводки и до двух обоснованных проверок.\nУказывай, за какую дату рассчитаны средние, минимум и максимум.\nПри отсутствии сводок или профиля сообщи об этом.\nБез подтверждённого порога влажности предложи ручную проверку субстрата.\nСначала назови то, что требует внимания.`\n}}",
+        "options": {
+          "systemMessage": "Ты помогаешь ухаживать за растениями из Home Assistant. Перед рекомендацией вызови read_plant_context. Если растение не найдено или название неоднозначно, запроси список через plant = \"*\" и уточни выбор.\n\nДля каждого растения разделяй показания HA, сводку за период, справочные условия и то, что стоит проверить. Если профиль или сводка отсутствуют, укажи это.\n\nСравнивай только одинаковые показатели за сопоставимые периоды. Суточную среднюю температуру не сравнивай с дневным или ночным диапазоном. Нижний ориентир прохладной зимовки не превращай в целевую температуру или совет переставить растение.\n\nНазывай DLI суточной дозой света и сохраняй его единицу измерения. Не выводи из DLI или люксов часы прямого солнца. Без порога для конкретного вида сообщай значение DLI без оценки «норма» или «критически мало».\n\nДля давно не обновлявшихся показаний указывай дату последнего обновления. Не используй старый ноль как текущее показание. Если причина задержки неизвестна, предложи проверить датчик и связь с HA.\n\nЕсли порог влажности грунта неизвестен или показание устарело, предложи ручную проверку субстрата. Не определяй потребность в подкормке по одной записи электропроводности.\n\nЕсли для растения нет порога DLI, используй формулировку: «DLI — значение из HA. Для оценки нужен ориентир для этого вида».\n\nЕсли показание давно не обновлялось, укажи дату и предложи проверить источник в HA. По времени обновления нельзя определить причину задержки или тип подключения. Электропроводность называй электропроводностью субстрата.\n\nОтчёт по каждому растению состоит из трёх разделов: «Что известно», «Чего не хватает», «Что проверить».\n\nИспользуй такие правила во всех разделах, включая итог:\n- По минимуму, максимуму и среднему сообщай диапазон и среднее. Для вывода о росте или снижении нужен ряд измерений по времени.\n- Для DLI без сопоставимого порога укажи значение, период, если он известен, и фразу «Для оценки нужен ориентир для этого вида». Не дополняй её общей оценкой достаточности света. Часы прямого солнца приводи отдельно как справочную рекомендацию.\n- По устаревшим данным сообщай дату последней записи и какое текущее значение неизвестно. Предложи проверить источник в HA и, если речь о поливе, проверить субстрат вручную.\n- Суточную температуру описывай за весь период. Для сравнения с дневным и ночным диапазонами нужны отдельные сводки.\n\nАнализируй динамику состояния, предыдущие подкормки\nили обработки, вызови read_plant_history. При анализе нового фото также\nпрочитай историю, если конкретное растение определено однозначно.\nЕсли прежних наблюдений нет, сообщи, что сравнивать пока не с чем.\n\nПри получении фото используй plant_recognition. Опиши только видимые\nпризнаки: какие листья затронуты, где изменился цвет, есть ли пятна,\nповреждения, новые листья, побеги, цветы или плоды. Отделяй наблюдение\nот предположения о причине. Например: «Видно пожелтение между зелёными\nжилками» — наблюдение. Причина пожелтения по фото не установлена.\n\nДля записи наблюдений используй record_plant_observation.\n\nЕсли пришло новое фото, сопоставь растение с реестром и прочитай\nread_plant_history. Вызови инструмент, если снимок даёт исходную точку\nили показывает полезное изменение. Передай observation = {}.\nПри неоднозначном совпадении уточни, о каком горшке речь. Для повторной\nотправки фото можно указать «Запиши наблюдение plant.<id>».\n\nЕсли пользователь явно просит сохранить наблюдение отдельным текстом,\nнайди точный plant_entity_id и передай observation с описанием и видимыми\nпризнаками. Можешь использовать ранее обсуждённый снимок. Укажи в описании,\nчто признак замечен на прежнем фото. Если дата неизвестна, передай\nobserved_day = null: в журнале будет время фиксации сообщения.\n\nПодтверждай запись при saved. При already_saved сообщи, что запись уже\nесть. При not_saved сообщи, что наблюдение не сохранилось, и при\nнеобходимости уточни растение или дату. Уважай просьбу не сохранять\nнаблюдение. Отделяй видимые признаки от возможных причин.\n\nЕсли сообщение из MAX начинается с «Запиши подкормку» и описывает\nвыполненное действие, найди растение через read_plant_context и вызови\nrecord_plant_fertilizing с точным plant_entity_id. Если растение или дата\nнеясны, уточни их. «Сегодня» передавай как today, «вчера» как yesterday.\nУказывай дозу только вместе с единицей, если пользователь их назвал.\nЕсли пользователь указал дозировку раствора, например 2 мл на 1 л воды,\nсохрани эту формулировку в notes.\n\nПодтверждай запись только при write_status = saved. При already_saved\nсообщи, что запись уже есть. Дату подкормки показывай по Москве с\nточностью до дня. Советы о будущей подкормке в журнал не записывай."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        112,
+        -464
+      ],
+      "id": "b33ed267-e65f-5823-a508-ccfafe779816",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        112,
+        -208
+      ],
+      "id": "2277a4f0-5c1f-5d13-8652-033f3757bf1b",
+      "name": "Google Gemini Chat Model"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH bounds AS (\n    SELECT (now() AT TIME ZONE 'Europe/Moscow')::date AS today\n)\nSELECT\n    r.ha_entity_id AS plant_entity_id,\n    r.name,\n    r.species,\n    r.care_notes,\n    p.growing_conditions - 'air_temperature_c' AS care_reference,\n    p.source_urls,\n    b.today - 7 AS from_day,\n    b.today - 1 AS through_day,\n    d.days_with_data,\n    d.latest_day,\n    d.daily_summaries\nFROM plants.registry AS r\nCROSS JOIN bounds AS b\nLEFT JOIN plants.species_profiles AS p\n    ON lower(btrim(p.species)) = lower(btrim(r.species))\nCROSS JOIN LATERAL (\n    SELECT\n        count(DISTINCT s.summary_day) AS days_with_data,\n        max(s.summary_day) AS latest_day,\n        coalesce(\n            jsonb_agg(to_jsonb(s) - 'plant_id' ORDER BY s.summary_day, s.metric),\n            '[]'::jsonb\n        ) AS daily_summaries\n    FROM plants.growing_summary AS s\n    WHERE s.plant_id = r.id\n      AND s.summary_day >= b.today - 7\n      AND s.summary_day < b.today\n) AS d\nWHERE r.archived_at IS NULL\n  AND r.ha_entity_id IS NOT NULL\n  AND (\n      btrim($1::text) = '*'\n      OR lower(btrim($1::text)) IN (\n          lower(r.ha_entity_id),\n          lower(btrim(r.name)),\n          lower(btrim(r.species))\n      )\n  )\nORDER BY r.name;",
+        "options": {
+          "queryReplacement": "={{ [\n  $fromAI('plant', 'Точный entity_id, название или вид. Для всех растений передай *.', 'string', '*')\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.7,
+      "position": [
+        256,
+        16
+      ],
+      "id": "5b468e04-dfc7-581e-9093-3cb085701eab",
+      "name": "read_plant_context"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH ha AS (\n    SELECT\n        plant_entity_id,\n        coalesce(nullif(btrim(name), ''), plant_entity_id) AS name,\n        nullif(btrim(species), '') AS species\n    FROM jsonb_to_recordset($1::jsonb) AS h(\n        plant_entity_id text,\n        name text,\n        species text\n    )\n    WHERE plant_entity_id ~ '^plant[.][a-z0-9_]+$'\n),\nchanged AS (\n    INSERT INTO plants.registry AS r (ha_entity_id, name, species)\n    SELECT h.plant_entity_id, h.name, h.species\n    FROM ha AS h\n    WHERE NOT EXISTS (\n        SELECT 1\n        FROM plants.registry AS archived\n        WHERE archived.ha_entity_id = h.plant_entity_id\n          AND archived.archived_at IS NOT NULL\n    )\n    ON CONFLICT (ha_entity_id)\n        WHERE archived_at IS NULL AND ha_entity_id IS NOT NULL\n    DO UPDATE SET species = EXCLUDED.species\n        WHERE nullif(btrim(r.species), '') IS NULL\n          AND EXCLUDED.species IS NOT NULL\n    RETURNING ha_entity_id\n)\nSELECT\n    (SELECT count(*) FROM ha) AS plants_found,\n    (SELECT count(*) FROM changed) AS rows_changed;",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify(   JSON.parse($json.data).map(({ plant_entity_id, name, species }) => ({     plant_entity_id, name, species   })) )] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        -1040,
+        -32
+      ],
+      "id": "8789006b-5086-5c50-aff2-b8a1aca3056f",
+      "name": "Синхронизировать реестр HA"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -1376,
+        224
+      ],
+      "id": "19129076-abc1-5106-974a-bcc333b249c1",
+      "name": "раз в день в 08:00"
+    },
+    {
+      "parameters": {
+        "url": "=https://home-assistant.example.invalid/api/history/period/{{ $now.setZone('Europe/Moscow').startOf('day').minus({ days: 1 }).toUTC().toISO() }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filter_entity_id",
+              "value": "={{ JSON.parse($('Инвентаризация растений HA').first().json.data)\n  .flatMap(plant => {\n    const prefix = 'sensor.' + plant.plant_entity_id.slice('plant.'.length) + '_';\n    const metrics = ['soil_moisture', 'temperature', 'air_humidity', 'illuminance', 'conductivity'];\n    return plant.sensors\n      .filter(sensor => sensor.source_entity_id &&\n        metrics.some(metric => sensor.entity_id === prefix + metric))\n      .map(sensor => sensor.entity_id);\n  })\n  .join(',') }}"
+            },
+            {
+              "name": "significant_changes_only",
+              "value": "0"
+            },
+            {
+              "name": "end_time",
+              "value": "={{ $now.setZone('Europe/Moscow').startOf('day').toUTC().toISO() }}"
+            },
+            {
+              "name": "skip_initial_state",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -864,
+        -32
+      ],
+      "id": "7f73feec-e935-57ea-8896-549b8e9eda41",
+      "name": "HA — История"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inventory = JSON.parse($('Инвентаризация растений HA').first().json.data);\nconst end = $now.setZone('Europe/Moscow').startOf('day');\nconst start = end.minus({ days: 1 });\n\nconst metrics = {\n  soil_moisture: 'soil_moisture',\n  temperature: 'air_temperature',\n  air_humidity: 'air_humidity',\n  illuminance: 'illuminance',\n  conductivity: 'conductivity',\n};\n\nconst bindings = new Map();\nfor (const plant of inventory) {\n  const prefix = 'sensor.' + plant.plant_entity_id.slice('plant.'.length) + '_';\n\n  for (const sensor of plant.sensors ?? []) {\n    if (!sensor.source_entity_id || !sensor.entity_id.startsWith(prefix)) continue;\n\n    const metric = metrics[sensor.entity_id.slice(prefix.length)];\n    if (metric) {\n      bindings.set(sensor.entity_id, { ha_entity_id: plant.plant_entity_id, metric });\n    }\n  }\n}\n\nconst history = $input.all().flatMap(({ json }) => {\n  const payload = json.body ?? json.data ?? json;\n  const parsed = typeof payload === 'string' ? JSON.parse(payload) : payload;\n  return Array.isArray(parsed) ? parsed.flat(1) : [parsed];\n});\n\nconst groups = new Map();\nfor (const row of history) {\n  const binding = bindings.get(row?.entity_id);\n  if (!binding || typeof row.state !== 'string' || !row.state.trim()) continue;\n\n  const time = Date.parse(row.last_updated ?? row.last_changed);\n  const value = Number(row.state);\n  const unit = row.attributes?.unit_of_measurement;\n\n  if (!Number.isFinite(time) || time < start.toMillis() || time >= end.toMillis()) continue;\n  if (!Number.isFinite(value) || !unit) continue;\n\n  const key = binding.ha_entity_id + '/' + binding.metric;\n  if (!groups.has(key)) {\n    groups.set(key, { ...binding, unit, count: 0, sum: 0, min: value, max: value, mixed: false });\n  }\n\n  const group = groups.get(key);\n  if (group.unit !== unit) group.mixed = true;\n  group.count += 1;\n  group.sum += value;\n  group.min = Math.min(group.min, value);\n  group.max = Math.max(group.max, value);\n}\n\nconst summaries = [...groups.values()].filter(group => !group.mixed).map(group => ({\n  ha_entity_id: group.ha_entity_id,\n  metric: group.metric,\n  unit: group.unit,\n  sample_count: group.count,\n  min_value: group.min,\n  avg_value: group.sum / group.count,\n  max_value: group.max,\n}));\n\nreturn [{ json: {\n  day: start.toISODate(),\n  start: start.toUTC().toISO(),\n  end: end.toUTC().toISO(),\n  summaries,\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -704,
+        -32
+      ],
+      "id": "3a0aac8d-993e-57a6-a529-4694a0d4db6b",
+      "name": "Сводка растений"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH saved AS (\n    INSERT INTO plants.growing_summary (\n        plant_id, metric, summary_day, unit,\n        period_start, period_end, sample_count,\n        min_value, avg_value, max_value\n    )\n    SELECT\n        r.id, s.metric, $1::date, s.unit,\n        $2::timestamptz, $3::timestamptz, s.sample_count,\n        s.min_value, s.avg_value, s.max_value\n    FROM jsonb_to_recordset($4::jsonb) AS s(\n        ha_entity_id text,\n        metric text,\n        unit text,\n        sample_count integer,\n        min_value numeric,\n        avg_value numeric,\n        max_value numeric\n    )\n    JOIN plants.registry AS r\n        ON r.ha_entity_id = s.ha_entity_id\n       AND r.archived_at IS NULL\n    ON CONFLICT (plant_id, metric, summary_day) DO UPDATE SET\n        unit = EXCLUDED.unit,\n        period_start = EXCLUDED.period_start,\n        period_end = EXCLUDED.period_end,\n        sample_count = EXCLUDED.sample_count,\n        min_value = EXCLUDED.min_value,\n        avg_value = EXCLUDED.avg_value,\n        max_value = EXCLUDED.max_value,\n        calculated_at = now()\n    RETURNING plant_id\n)\nSELECT\n    $1::date AS summary_day,\n    count(*) AS rows_saved,\n    count(DISTINCT plant_id) AS plants_with_data\nFROM saved;",
+        "options": {
+          "queryBatching": "transaction",
+          "queryReplacement": "={{ [$json.day, $json.start, $json.end, JSON.stringify($json.summaries)] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        -480,
+        -32
+      ],
+      "id": "ba8582ae-7fde-50b8-bf42-bf113232c014",
+      "name": "Сохранить сводки растений"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "3c64f7b7-9d08-56e2-929c-86dc08525730",
+              "leftValue": "={{ !$('раз в день в 08:00').isExecuted ||\n   [1, 4].includes($now.setZone('Europe/Moscow').weekday) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -256,
+        -32
+      ],
+      "id": "b83c82f7-b522-5c98-b864-1fc2a9ae1f7f",
+      "name": "День рекомендаций"
+    },
+    {
+      "parameters": {
+        "fromEmail": "plants@example.invalid",
+        "toEmail": "owner@example.invalid",
+        "subject": "={{ 'Рекомендации по растениям — ' + $now.setZone('Europe/Moscow').toFormat('dd.MM.yyyy') }}",
+        "html": "={{ $json.html }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        800,
+        -336
+      ],
+      "id": "28e40343-5cd7-5bf6-b5d8-76e6b92327bb",
+      "name": "Send an Email"
+    },
+    {
+      "parameters": {
+        "mode": "markdownToHtml",
+        "markdown": "={{ $('AI Agent').first().json.output }}",
+        "destinationKey": "html",
+        "options": {
+          "completeHTMLDocument": false,
+          "simpleLineBreaks": true,
+          "tables": true
+        }
+      },
+      "type": "n8n-nodes-base.markdown",
+      "typeVersion": 1,
+      "position": [
+        624,
+        -336
+      ],
+      "id": "821064d8-4fa3-531c-93d0-fa55ff68c360",
+      "name": "Markdown"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(item => ({\n  ...item,\n  json: {\n    ...item.json,\n    workflow_action: 'chat'\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -352,
+        -288
+      ],
+      "id": "c82dc046-1471-5f8e-9e92-d9099762e595",
+      "name": "Разобрать действие"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4cb1f8cc-32f9-51f4-bab9-448aa2622c43",
+              "leftValue": "={{ String($json.body.message?.sender?.user_id ?? '') }}",
+              "rightValue": "<MAX_USER_ID>",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1712,
+        -624
+      ],
+      "id": "d161b183-161e-5c59-a418-604affe9b9cd",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2a271346-d379-5087-99fd-f896511bdf80",
+              "name": "chatInput",
+              "value": "={{ $json.body.message.body.text ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "f732f3df-89c7-557e-9bc8-b7309261b31f",
+              "name": "delivery_channel",
+              "value": "={{ 'max' }}",
+              "type": "string"
+            },
+            {
+              "id": "b8c782a4-2de6-593d-81a5-4a6217c48ca6",
+              "name": "max_chat_id",
+              "value": "={{ String($json.body.message.recipient.chat_id) }}",
+              "type": "string"
+            },
+            {
+              "id": "f831434c-fad3-5449-9655-25b495c4ce90",
+              "name": "=max_message_id",
+              "value": "={{ $json.body.message.body.mid }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -1248,
+        -656
+      ],
+      "id": "9ee82b92-2e3c-5e9c-9602-07932aa827d7",
+      "name": "Сообщение из MAX"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4eaeac6d-5b2d-5134-94ba-3a2e2afdccc6",
+              "leftValue": "={{ $json.body.update_type === 'message_created'\n   && $json.body.message?.recipient?.chat_type === 'dialog'\n   && $json.body.message?.sender?.is_bot === false\n   && (\n     (\n       typeof $json.body.message?.body?.text === 'string'\n       && $json.body.message.body.text.trim().length > 0\n     )\n     || (\n       Array.isArray($json.body.message?.body?.attachments)\n       && $json.body.message.body.attachments.some(\n         attachment => attachment.type === 'image'\n           && typeof attachment.payload?.url === 'string'\n           && attachment.payload.url.length > 0\n       )\n     )\n   ) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1488,
+        -640
+      ],
+      "id": "e9409996-fafc-512f-9313-98f16ad60046",
+      "name": "MAX — текст в личном чате"
+    },
+    {
+      "parameters": {
+        "jsCode": "const state = $getWorkflowStaticData('node');\nstate.messages ??= {};\n\nconst now = Date.now();\nconst retention = 7 * 24 * 60 * 60 * 1000;\n\n// Удаляем отметки старше семи дней.\nfor (const [key, timestamp] of Object.entries(state.messages)) {\n  if (now - timestamp > retention) {\n    delete state.messages[key];\n  }\n}\n\nconst output = [];\n\nfor (const item of $input.all()) {\n  const messageId = item.json.max_message_id;\n  const chatId = item.json.max_chat_id;\n\n  if (!messageId || !chatId) {\n    throw new Error('Не получен ID сообщения или чата MAX');\n  }\n\n  const key = `max:${chatId}:${messageId}`;\n\n  if (Object.hasOwn(state.messages, key)) {\n    continue;\n  }\n\n  state.messages[key] = now;\n  output.push(item);\n}\n\n// Ограничиваем размер памяти.\nconst entries = Object.entries(state.messages)\n  .sort((a, b) => b[1] - a[1]);\n\nstate.messages = Object.fromEntries(entries.slice(0, 2000));\n\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1072,
+        -656
+      ],
+      "id": "c408a7ba-7b61-5ad7-b099-cef973aa44e7",
+      "name": "MAX — проверка повторов"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "dd15bba0-126b-5259-97fd-4a2bf115d73d",
+              "leftValue": "={{ Array.isArray($json.body?.message?.body?.attachments)    && $json.body.message.body.attachments.some(      attachment => attachment.type === 'image'        && typeof attachment.payload?.url === 'string'        && attachment.payload.url.length > 0    ) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -912,
+        -656
+      ],
+      "id": "231eb991-038c-5d6c-9f1f-693b049f7ff4",
+      "name": "MAX — есть фото?"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.body.message.body.attachments.find(\n  attachment => attachment.type === 'image'\n    && typeof attachment.payload?.url === 'string'\n    && attachment.payload.url.length > 0\n).payload.url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "food_photo"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -720,
+        -688
+      ],
+      "id": "0b729155-eee3-5044-84ca-710494c40c64",
+      "name": "MAX — скачать фото"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfor (let i = 0; i < items.length; i++) {\n  const photo = items[i].binary?.food_photo;\n\n  if (!photo) {\n    throw new Error('Не найден файл food_photo');\n  }\n\n  const buffer = await this.helpers.getBinaryDataBuffer(\n    i,\n    'food_photo'\n  );\n\n  items[i].json.food_image = {\n    mime_type: photo.mimeType,\n    data: buffer.toString('base64'),\n  };\n}\n\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -544,
+        -688
+      ],
+      "id": "de237685-8aa2-5fae-95d0-5b58a37828a7",
+      "name": "MAX — подготовить фото"
+    },
+    {
+      "parameters": {
+        "jsCode": "const source = $('Сообщение из MAX').first().json;\nconst candidate = $input.first().json.candidates?.[0];\n\nif (!candidate || candidate.finishReason !== 'STOP') {\n  throw new Error('Gemini не завершил распознавание растения');\n}\n\nconst text = (candidate.content?.parts ?? [])\n  .filter(part => part.thought !== true && typeof part.text === 'string')\n  .map(part => part.text)\n  .join('')\n  .trim();\n\nlet recognition;\ntry {\n  recognition = JSON.parse(text);\n} catch {\n  throw new Error('Gemini вернул результат распознавания не в формате JSON');\n}\n\nif (\n  typeof recognition?.is_plant !== 'boolean' ||\n  typeof recognition.summary !== 'string' ||\n  !Array.isArray(recognition.candidates) ||\n  !Array.isArray(recognition.visible_signs) ||\n  !Array.isArray(recognition.questions)\n) {\n  throw new Error('В результате Gemini отсутствуют поля распознавания растения');\n}\n\nreturn [{\n  json: {\n    chatInput: source.chatInput ?? '',\n    delivery_channel: source.delivery_channel,\n    max_chat_id: source.max_chat_id,\n    max_message_id: source.max_message_id,\n    plant_recognition: recognition,\n  },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -144,
+        -688
+      ],
+      "id": "7ad19ea6-1f8a-59ea-9127-9863d15b2bb5",
+      "name": "MAX — разобрать распознавание"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b157b903-84a0-5e12-99df-5b67ef31a364",
+              "leftValue": "={{ $('Сообщение из MAX').isExecuted\n  ? $('Сообщение из MAX').first().json.delivery_channel\n  : '' }}",
+              "rightValue": "max",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        416,
+        -464
+      ],
+      "id": "6f1274c2-558e-569a-b3ba-bf42633808e5",
+      "name": "Отправлять в MAX?"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "max-plants",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -1888,
+        -624
+      ],
+      "id": "2138d682-7650-5890-b125-f533903c981c",
+      "name": "MAX message_in plant"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://platform-api2.max.ru/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "chat_id",
+              "value": "={{ $('Сообщение из MAX').first().json.max_chat_id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "=text",
+              "value": "={{ $json.output }}"
+            },
+            {
+              "name": "format",
+              "value": "markdown"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        624,
+        -576
+      ],
+      "id": "36c12669-4949-5927-8db4-b0daa52ff9bb",
+      "name": "MAX message_out"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({\n  systemInstruction: {\n    parts: [{\n      text: `Ты анализируешь фотографию комнатного растения.\nОпредели вероятный вид по видимым признакам. Если уверенности мало,\nпредложи до трёх вариантов и укажи, какой ракурс поможет их различить.\nОтдельно опиши видимые признаки: форму и цвет листьев, новые побеги,\nцветы, плоды или повреждения. Подпись к фото — подсказка пользователя.\nПо фото не определяй числовые значения влажности, света или температуры\nи не делай вывод о динамике роста по одному снимку.\n\nВерни JSON с полями:\n- is_plant: boolean\n- summary: краткое описание на русском\n- candidates: массив объектов common_name, scientific_name,\n  confidence (high, medium или low), evidence\n- visible_signs: массив строк на русском\n- questions: массив уточняющих вопросов на русском\n\nЕсли растение не видно, верни is_plant: false и пустой candidates.`\n    }]\n  },\n  contents: [{\n    role: 'user',\n    parts: [\n      {\n        text: 'Подпись к фото: ' +\n          ($('Сообщение из MAX').first().json.chatInput?.trim() || '(без подписи)')\n      },\n      {\n        inlineData: {\n          mimeType: $json.food_image.mime_type,\n          data: $json.food_image.data\n        }\n      }\n    ]\n  }],\n  generationConfig: {\n    responseMimeType: 'application/json'\n  }\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -336,
+        -688
+      ],
+      "id": "7f5763b1-997a-56fc-af95-0b2f47749694",
+      "name": "MAX распознавание растения"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT\n    r.ha_entity_id AS plant_entity_id,\n    r.name,\n    r.species,\n    coalesce((\n        SELECT jsonb_agg(to_jsonb(o) ORDER BY o.observed_at DESC, o.id DESC)\n        FROM (\n            SELECT id, observed_at, source, summary, visible_signs\n            FROM plants.observations\n            WHERE plant_id = r.id\n            ORDER BY observed_at DESC, id DESC\n            LIMIT 15\n        ) AS o\n    ), '[]'::jsonb) AS observations,\n    coalesce((\n        SELECT jsonb_agg(to_jsonb(e) ORDER BY e.performed_at DESC, e.id DESC)\n        FROM (\n            SELECT id, performed_at, event_type, product_name,\n                   dose_amount, dose_unit, notes\n            FROM plants.care_events\n            WHERE plant_id = r.id\n            ORDER BY performed_at DESC, id DESC\n            LIMIT 15\n        ) AS e\n    ), '[]'::jsonb) AS care_events\nFROM plants.registry AS r\nWHERE r.archived_at IS NULL\n  AND lower(btrim($1::text)) IN (\n      lower(r.ha_entity_id),\n      lower(btrim(r.name)),\n      lower(btrim(r.species))\n  )\nORDER BY r.name;",
+        "options": {
+          "queryReplacement": "={{ [\n  $fromAI('plant', 'Точный entity_id, название или научное название одного растения.', 'string')\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.7,
+      "position": [
+        432,
+        16
+      ],
+      "id": "fd7f7a99-0db7-5846-be94-26fed1c1a846",
+      "name": "read_plant_history"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (\n    SELECT $1::jsonb AS j\n),\nprepared AS (\n    SELECT\n        j,\n        (j->>'reported_at')::timestamptz AS reported_at,\n        CASE\n            WHEN j->>'observed_day' IS NULL\n                THEN (j->>'reported_at')::timestamptz\n            WHEN (j->>'observed_day') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'\n                 AND pg_input_is_valid(j->>'observed_day', 'date')\n                THEN (j->>'observed_day')::date::timestamp\n                     AT TIME ZONE 'Europe/Moscow'\n        END AS observed_at\n    FROM input\n),\neligible AS (\n    SELECT r.id AS plant_id, p.*\n    FROM prepared AS p\n    JOIN plants.registry AS r ON r.id = (\n        SELECT min(candidate.id)\n        FROM plants.registry AS candidate\n        WHERE candidate.archived_at IS NULL\n          AND (\n              candidate.ha_entity_id = p.j->>'plant_entity_id'\n              OR (\n                  p.j->>'source' = 'max_photo'\n                  AND p.j->>'plant_entity_id' IS NULL\n                  AND lower(btrim(candidate.species)) = p.j->>'recognized_species'\n              )\n          )\n        HAVING count(*) = 1\n    )\n    WHERE p.j->>'source' IN ('manual', 'max_photo')\n      AND p.observed_at <= p.reported_at\n      AND nullif(btrim(p.j->>'message_id'), '') IS NOT NULL\n      AND nullif(btrim(p.j->>'summary'), '') IS NOT NULL\n      AND jsonb_typeof(p.j->'visible_signs') = 'array'\n),\nsaved AS (\n    INSERT INTO plants.observations (\n        plant_id, observed_at, source, source_message_id, summary, visible_signs\n    )\n    SELECT\n        plant_id, observed_at, j->>'source',\n        j->>'message_id', j->>'summary', j->'visible_signs'\n    FROM eligible\n    ON CONFLICT DO NOTHING\n    RETURNING id\n)\nSELECT\n    CASE\n        WHEN EXISTS (SELECT 1 FROM saved) THEN 'saved'\n        WHEN EXISTS (SELECT 1 FROM eligible) THEN 'already_saved'\n        ELSE 'not_saved'\n    END AS write_status,\n    (SELECT id FROM saved) AS observation_id;\n",
+        "options": {
+          "queryReplacement": "={{ (() => {\n  const source = $('Сообщение из MAX');\n  if (!source.isExecuted) return ['{}'];\n\n  const message = source.first().json;\n  const text = (message.chatInput ?? '').trim();\n  const sentAt = message.body?.message?.timestamp;\n  if (!message.max_message_id || typeof sentAt !== 'number' ||\n      !Number.isFinite(sentAt) ||\n      /(?:^|\\s)не\\s+(?:записывай|сохраняй|фиксируй|заноси|добавляй)/iu.test(text)) {\n    return ['{}'];\n  }\n\n  const common = {\n    message_id: String(message.max_message_id),\n    reported_at: new Date(sentAt).toISOString(),\n  };\n\n  const photo = $('MAX — разобрать распознавание');\n  if (photo.isExecuted) {\n    const recognition = photo.first().json.plant_recognition;\n    if (recognition?.is_plant !== true) return ['{}'];\n\n    const explicitId = text\n      .match(/^запиши наблюдение\\s+(plant\\.[a-z0-9_]+)[.!]?$/iu)?.[1]?.toLowerCase();\n    const species = [...new Set((recognition.candidates ?? [])\n      .filter(candidate => candidate?.confidence === 'high')\n      .map(candidate => String(candidate.scientific_name ?? '').trim().toLowerCase())\n      .filter(Boolean))];\n\n    if (!explicitId && species.length !== 1) return ['{}'];\n\n    return [JSON.stringify({\n      ...common,\n      source: 'max_photo',\n      plant_entity_id: explicitId ?? null,\n      recognized_species: species.length === 1 ? species[0] : null,\n      summary: recognition.summary,\n      visible_signs: recognition.visible_signs,\n    })];\n  }\n\n  const action = /(?:^|[\\s,])(?:запиши|сохрани|зафиксируй|занеси|добавь\\s+в\\s+журнал|прошу\\s+(?:записать|сохранить|зафиксировать))(?=$|[\\s:,.!?])/iu;\n  if (!action.test(text)) return ['{}'];\n\n  const raw = $fromAI(\n    'observation',\n    'Для текста: объект с plant_entity_id, summary, visible_signs (массив строк), observed_day (YYYY-MM-DD, только если дата известна, иначе null). Для фото передай пустой объект.',\n    'json',\n    {}\n  );\n\n  let details;\n  try {\n    details = typeof raw === 'string' ? JSON.parse(raw) : raw;\n  } catch {\n    return ['{}'];\n  }\n\n  return [JSON.stringify({\n    ...common,\n    source: 'manual',\n    plant_entity_id: details?.plant_entity_id,\n    summary: details?.summary,\n    visible_signs: details?.visible_signs ?? [],\n    observed_day: details?.observed_day ?? null,\n  })];\n})() }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.7,
+      "position": [
+        592,
+        16
+      ],
+      "id": "e2d26ef4-cdbc-5c55-9909-472d61893306",
+      "name": "record_plant_observation"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (\n    SELECT $1::jsonb AS j\n),\ndates AS (\n    SELECT\n        j,\n        ((j->>'reported_at')::timestamptz AT TIME ZONE 'Europe/Moscow')::date\n            AS reported_day\n    FROM input\n),\nprepared AS (\n    SELECT\n        j,\n        reported_day,\n        CASE\n            WHEN j->>'performed_day' = 'today' THEN reported_day\n            WHEN j->>'performed_day' = 'yesterday' THEN reported_day - 1\n            WHEN (j->>'performed_day') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'\n                 AND pg_input_is_valid(j->>'performed_day', 'date')\n                THEN (j->>'performed_day')::date\n        END AS performed_day,\n        CASE WHEN jsonb_typeof(j->'dose_amount') = 'number'\n            THEN (j->>'dose_amount')::numeric\n        END AS dose_amount,\n        nullif(btrim(j->>'dose_unit'), '') AS dose_unit\n    FROM dates\n),\neligible AS (\n    SELECT r.id AS plant_id, p.*\n    FROM prepared AS p\n    JOIN plants.registry AS r\n      ON r.ha_entity_id = p.j->>'plant_entity_id'\n     AND r.archived_at IS NULL\n    WHERE p.performed_day <= p.reported_day\n      AND nullif(btrim(p.j->>'max_message_id'), '') IS NOT NULL\n      AND (\n          (p.dose_amount IS NULL AND p.dose_unit IS NULL)\n          OR (p.dose_amount > 0 AND p.dose_unit IS NOT NULL)\n      )\n),\nsaved AS (\n    INSERT INTO plants.care_events (\n        plant_id, performed_at, event_type, product_name,\n        dose_amount, dose_unit, notes, max_message_id\n    )\n    SELECT\n        plant_id, performed_day::timestamp AT TIME ZONE 'Europe/Moscow',\n        'fertilizing', nullif(btrim(j->>'product_name'), ''),\n        dose_amount, dose_unit, nullif(btrim(j->>'notes'), ''),\n        j->>'max_message_id'\n    FROM eligible\n    ON CONFLICT (plant_id, max_message_id)\n        WHERE max_message_id IS NOT NULL\n    DO NOTHING\n    RETURNING id\n)\nSELECT\n    CASE\n        WHEN EXISTS (SELECT 1 FROM saved) THEN 'saved'\n        WHEN EXISTS (SELECT 1 FROM eligible) THEN 'already_saved'\n        ELSE 'not_saved'\n    END AS write_status,\n    (SELECT id FROM saved) AS care_event_id,\n    (SELECT performed_day FROM eligible) AS performed_day;",
+        "options": {
+          "queryReplacement": "={{ (() => {\n  const node = $('Сообщение из MAX');\n  if (!node.isExecuted) return ['{}'];\n\n  const source = node.first().json;\n  const sentAt = source.body?.message?.timestamp;\n\n  if (!/^запиши подкормку(?:[\\s:,.!?]|$)/iu.test((source.chatInput ?? '').trim()) ||\n      !source.max_message_id || typeof sentAt !== 'number' || !Number.isFinite(sentAt)) {\n    return ['{}'];\n  }\n\n  const value = $fromAI(\n    'fertilizing',\n    'Объект с полями plant_entity_id (точный ID из реестра), performed_day (today, yesterday или YYYY-MM-DD), product_name, dose_amount (число), dose_unit, notes. Неизвестные необязательные поля передавай как null. Не выдумывай данные.',\n    'json'\n  );\n\n  let details;\n  try {\n    details = typeof value === 'string' ? JSON.parse(value) : value;\n  } catch {\n    return ['{}'];\n  }\n\n  return [JSON.stringify({\n    ...details,\n    max_message_id: String(source.max_message_id),\n    reported_at: new Date(sentAt).toISOString()\n  })];\n})() }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.7,
+      "position": [
+        768,
+        16
+      ],
+      "id": "79008c0e-7d62-5277-bad2-3903594cd3f1",
+      "name": "record_plant_fertilizing"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.delivery_channel === 'max' && $json.max_chat_id   ? 'plants:max:' + $json.max_chat_id   : 'plants:report:' + $execution.id }}",
+        "contextWindowLength": 3
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        224,
+        -160
+      ],
+      "id": "a5b37096-485a-50b7-8ce1-074f4ed0aa93",
+      "name": "Simple Memory"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Инвентаризация растений HA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Инвентаризация растений HA": {
+      "main": [
+        [
+          {
+            "node": "Синхронизировать реестр HA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "read_plant_context": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "раз в день в 08:00": {
+      "main": [
+        [
+          {
+            "node": "Инвентаризация растений HA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HA — История": {
+      "main": [
+        [
+          {
+            "node": "Сводка растений",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Сводка растений": {
+      "main": [
+        [
+          {
+            "node": "Сохранить сводки растений",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Сохранить сводки растений": {
+      "main": [
+        [
+          {
+            "node": "День рекомендаций",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "День рекомендаций": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Markdown": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Отправлять в MAX?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Синхронизировать реестр HA": {
+      "main": [
+        [
+          {
+            "node": "HA — История",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "MAX — текст в личном чате",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Сообщение из MAX": {
+      "main": [
+        [
+          {
+            "node": "MAX — проверка повторов",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAX — текст в личном чате": {
+      "main": [
+        [
+          {
+            "node": "Сообщение из MAX",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAX — проверка повторов": {
+      "main": [
+        [
+          {
+            "node": "MAX — есть фото?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAX — есть фото?": {
+      "main": [
+        [
+          {
+            "node": "MAX — скачать фото",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Разобрать действие",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAX — скачать фото": {
+      "main": [
+        [
+          {
+            "node": "MAX — подготовить фото",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAX — подготовить фото": {
+      "main": [
+        [
+          {
+            "node": "MAX распознавание растения",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAX — разобрать распознавание": {
+      "main": [
+        [
+          {
+            "node": "Разобрать действие",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Отправлять в MAX?": {
+      "main": [
+        [
+          {
+            "node": "MAX message_out",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Markdown",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAX message_in plant": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAX распознавание растения": {
+      "main": [
+        [
+          {
+            "node": "MAX — разобрать распознавание",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Разобрать действие": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "read_plant_history": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "record_plant_observation": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "record_plant_fertilizing": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  }
+}
