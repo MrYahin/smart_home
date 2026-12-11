@@ -1,350 +1,526 @@
-# Вставьте этот файл целиком в редактор конфигурации дашборда.
-# Обзор — одна панель с пятью секциями и оформлением через установленный card_mod.
-# sensor.vehicle_* — места подключения данных.
-# Серьёзность: input_select.vehicle_severity (Нет данных / Норма / Внимание / Критично).
 title: Автомобиль
 views:
-- title: Обзор
-  path: overview
-  icon: mdi:car
-  type: panel
-  cards:
-  - type: markdown
-    content: |
-      <div><header><div><ha-icon icon="mdi:car-front"></ha-icon><strong>Автомобиль</strong></div><nav><strong>Обзор</strong><a href="/dashboard-vehicle/tasks">Задачи</a><a href="/dashboard-vehicle/sensors">Датчики</a></nav></header><article>{%- set severity = states('input_select.vehicle_severity') -%} {%- set odometer = states('sensor.vehicle_odometer') -%} <div><h2><ha-icon icon="mdi:car-front"></ha-icon><strong>Mitsubishi<br>Eclipse Cross</strong></h2> <ul> <li><ha-icon icon="mdi:calendar-blank-outline"></ha-icon><span>2018</span></li> <li><ha-icon icon="mdi:engine-outline"></ha-icon><span>1.5 Turbo (бензин)</span></li> <li><ha-icon icon="mdi:cog-outline"></ha-icon><span>CVT</span></li> <li><ha-icon icon="mdi:car-traction-control"></ha-icon><span>2WD (передний привод)</span></li> </ul> <p><ha-icon icon="mdi:speedometer"></ha-icon><span>Пробег<br><strong>{{ states('sensor.vehicle_odometer', with_unit=True) | e if odometer not in ['unknown','unavailable',''] else 'Нет данных' }}</strong></span></p> <p><ha-icon icon="{{ {'Норма':'mdi:check-circle-outline','Внимание':'mdi:alert','Критично':'mdi:alert'}.get(severity,'mdi:help-circle-outline') }}"></ha-icon><strong>{{ {'Норма':'Норма','Внимание':'Требует внимания','Критично':'Критическая проблема'}.get(severity,'Нет данных') }}</strong></p> </div><img src="https://raw.githubusercontent.com/MrYahin/smart_home/874d575c4435cfcfce1e65176e7515ee7be74f78/agents/vehicle/mitsubishi-eclipse-cross.png" alt="Mitsubishi Eclipse Cross" width="420"></article><article>{%- set entity = 'sensor.vehicle_plan' -%} {%- set tasks = state_attr(entity, 'tasks') -%} {%- set connected = states(entity) not in ['unknown','unavailable'] and tasks is sequence and tasks is not string and tasks is not mapping -%} {%- set slots = [ ('car-suspension','Диагностика подвески'), ('coolant-temperature','Замена антифриза'), ('oil','Замена масла и фильтра'), ('car-brake-disc','Контроль тормозов'), ('car-tire-alert','Контроль состояния шин') ] -%} <div><h2><ha-icon icon="mdi:calendar-blank-outline"></ha-icon>Плановые задачи</h2><ul> {%- if connected -%} {%- for row in tasks if row is mapping and row.get('title') -%} {%- set tone = row.get('tone') or {'Приоритет':'critical','Ближайшее ТО':'warning','Уточнить':'warning','Планово':'planned'}.get(row.get('status') | string) -%} <li><ha-icon icon="mdi:{{ slots[loop.index0][0] if loop.index0 < (slots | length) else 'calendar-check-outline' }}"></ha-icon><div><strong>{{ row.get('title') | e }}</strong><small>{{ row.get('detail','') | e }}</small></div><span>{% if tone == 'critical' %}<b>{{ (row.get('status') or 'Приоритет') | e }}</b>{% elif tone == 'warning' %}<em>{{ (row.get('status') or 'Внимание') | e }}</em>{% elif tone == 'planned' %}<i>{{ (row.get('status') or 'Планово') | e }}</i>{% else %}{{ (row.get('status') or '—') | e }}{% endif %}</span><small>{{ (row.get('due') or '—') | e }}</small></li> {%- else -%} <li><ha-icon icon="mdi:calendar-check-outline"></ha-icon><div><strong>Запланированных задач нет</strong></div><span>—</span><small>—</small></li> {%- endfor -%} {%- else -%} {%- for symbol, label in slots -%} <li><ha-icon icon="mdi:{{ symbol }}"></ha-icon><div><strong>{{ label }}</strong><small>Источник не подключён</small></div><span>Нет данных</span><small>—</small></li> {%- endfor -%} {%- endif -%} </ul></div></article><article>{%- set systems = [ ('engine-outline','Двигатель','sensor.vehicle_engine_status'), ('cog-outline','CVT','sensor.vehicle_cvt_status'), ('coolant-temperature','Охлаждение','sensor.vehicle_cooling_status'), ('car-brake-disc','Тормоза','sensor.vehicle_brakes_status'), ('steering','Рулевое управление','sensor.vehicle_steering_status'), ('car-suspension','Подвеска','sensor.vehicle_suspension_status') ] -%} <div><h2><ha-icon icon="mdi:pulse"></ha-icon>Состояние систем</h2><ul> {%- for symbol, label, entity in systems -%} {%- set value = states(entity) -%} <li><ha-icon icon="mdi:{{ symbol }}"></ha-icon><div><strong>{{ label }}</strong><small>{% if value == 'Норма' %}<ha-icon icon="mdi:check-circle"></ha-icon>{% elif value in ['Внимание','Критично'] %}<ha-icon icon="mdi:alert-circle"></ha-icon>{% endif %}{{ value | e if value not in ['unknown','unavailable',''] else 'Нет данных' }}</small></div></li> {%- endfor -%} </ul></div></article><article>{%- set sensors = [ ('car-battery','АКБ','sensor.vehicle_battery_voltage'), ('thermometer','ОЖ','sensor.vehicle_coolant_temperature'), ('engine-outline','Ошибки OBD','sensor.vehicle_obd_codes'), ('car-tire-alert','Давление в шинах','sensor.vehicle_tire_pressure') ] -%} <div><h2><ha-icon icon="mdi:speedometer"></ha-icon>Датчики <small>(доступные данные)</small></h2><ul> {%- for symbol, label, entity in sensors -%} {%- set value = states(entity) -%} <li><ha-icon icon="mdi:{{ symbol }}"></ha-icon><div><strong>{{ label }}</strong><small>{{ states(entity, with_unit=True) | e if value not in ['unknown','unavailable',''] else 'Нет данных' }}</small></div></li> {%- endfor -%} </ul></div></article><article>{%- set entity = 'sensor.vehicle_recommendation' -%} {%- set recommendation = states(entity) -%} {%- set description = state_attr(entity, 'description') -%} <div><h2><ha-icon icon="mdi:robot-outline"></ha-icon>Автомобильный агент<span>Рекомендация</span></h2> <div><strong><ha-icon icon="mdi:target"></ha-icon>{{ 'Нет данных' if recommendation in ['unknown','unavailable',''] else 'Новых рекомендаций нет' if recommendation == 'none' else recommendation | e }}</strong> <p>{{ 'Источник рекомендаций пока не подключён.' if recommendation in ['unknown','unavailable',''] else description | e if recommendation != 'none' and description else '' }}</p></div></div></article></div>
-    card_mod:
-      style:
-        .: |
-          ha-card { color: #f3f8fd; background: #07151e; border: 0; border-radius: 0; box-shadow: none; }
-          ha-markdown { padding: 0 !important; }
-        ha-markdown $: |
-          {% set severity = states('input_select.vehicle_severity') %}
-          ha-markdown-element {
-            display: block;
-            --u: clamp(.74px, .06vw, 1px);
-            --blue: #b6e2f4;
-            font: calc(20 * var(--u))/1.2 Roboto, Arial, sans-serif;
-          }
-          ha-markdown-element *, ha-markdown-element *::before { box-sizing: border-box; }
-          ha-markdown-element > div {
-            display: grid;
-            grid-template-columns: minmax(0,607fr) minmax(0,210fr) minmax(0,219fr) minmax(0,557fr);
-            grid-template-areas: "bar bar bar bar" "car car tasks tasks" "systems sensors sensors agent";
-            gap: calc(17 * var(--u));
-            padding: 0 calc(16 * var(--u)) calc(20 * var(--u));
-          }
-          article:nth-of-type(1) > img {
-            display: block;
-            align-self: end;
-            justify-self: center;
-            width: calc(100% - 14px) !important;
-            max-width: 498px !important;
-            height: auto !important;
-            margin: 0 7px 12px;
-            border: 0;
-            border-radius: 12px;
-            filter: {{ {'Внимание':'sepia(1) saturate(3.1) hue-rotate(339deg)','Критично':'sepia(1) saturate(4.4) hue-rotate(316deg)'}.get(severity,'none') }};
-          }
-          header {
-            grid-area: bar;
-            display: flex;
-            align-items: center;
-            gap: calc(28 * var(--u));
-            min-height: calc(63 * var(--u));
-            margin: 0 calc(-16 * var(--u));
-            padding: 5px calc(17 * var(--u));
-            border-bottom: 1px solid #3c5866;
-            background: #0a1a23;
-          }
-          header > div, nav { display: flex; align-items: center; gap: calc(14 * var(--u)); }
-          header > div { white-space: nowrap; border-right: 1px solid #496675; padding-right: calc(22 * var(--u)); }
-          header ha-icon { --mdc-icon-size: calc(34 * var(--u)); }
-          nav :is(a, strong) {
-            display: block;
-            padding: calc(10 * var(--u)) calc(24 * var(--u));
-            border-radius: 999px;
-            color: #f3f8fd;
-            text-decoration: none;
-            font-weight: 700;
-          }
-          nav strong { background: linear-gradient(0deg,#04c4ef 0 9%,#103d53 9%); }
-          nav a:focus-visible { outline: 2px solid #43cef1; }
-          article {
-            min-width: 0;
-            border: 1px solid #264554;
-            border-radius: calc(17 * var(--u));
-            background: linear-gradient(150deg,#142c39,#0c202a 44%,#0b1c25);
-            box-shadow: inset 0 1px 0 #305263;
-            overflow: hidden;
-          }
-          article:nth-of-type(1) {
-            grid-area: car;
-            display: grid;
-            grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
-          }
-          article:nth-of-type(2) { grid-area: tasks; }
-          article:nth-of-type(3) { grid-area: systems; }
-          article:nth-of-type(4) { grid-area: sensors; }
-          article:nth-of-type(5) {
-            grid-area: agent;
-            border-color: #267c48;
-            background: linear-gradient(145deg,#13362d,#0c2020 64%);
-            box-shadow: inset 0 1px 0 #2c5e46;
-          }
-          article > div { padding: calc(10 * var(--u)) calc(13 * var(--u)) calc(14 * var(--u)); }
-          h2 {
-            display: flex; align-items: center; gap: calc(13 * var(--u)); min-height: calc(53 * var(--u));
-            margin: 0 0 calc(4 * var(--u)); font-size: calc(26 * var(--u)); line-height: 1.12; color: inherit;
-          }
-          h2 small { font-size: calc(17 * var(--u)); font-weight: 400; }
-          ha-icon { --mdc-icon-size: calc(43 * var(--u)); color: var(--blue); flex: none; }
-          ul { padding: 0; margin: 0; list-style: none; }
-          article:nth-of-type(1) > div {
-            min-width: 0;
-            min-height: calc(428 * var(--u)); padding: calc(15 * var(--u)) calc(18 * var(--u));
-          }
-          article:nth-of-type(1) h2 { font-size: calc(30 * var(--u)); }
-          article:nth-of-type(1) h2 ha-icon { color: #f24b48; --mdc-icon-size: calc(55 * var(--u)); }
-          article:nth-of-type(1) ul {
-            display: grid; gap: calc(8 * var(--u)); margin: calc(20 * var(--u)) 0;
-            padding: 0 0 0 calc(11 * var(--u)); max-width: 100%;
-          }
-          article:nth-of-type(1) li { display: flex; align-items: center; gap: calc(16 * var(--u)); }
-          article:nth-of-type(1) li ha-icon { --mdc-icon-size: calc(29 * var(--u)); }
-          article:nth-of-type(1) p {
-            display: flex; align-items: center; gap: calc(13 * var(--u));
-            width: fit-content; max-width: 100%; margin: 0 0 calc(12 * var(--u));
-            padding: calc(8 * var(--u)) calc(14 * var(--u)); border-radius: 13px; background: #173743;
-          }
-          article:nth-of-type(1) p:first-of-type { min-width: min(calc(255 * var(--u)),100%); }
-          article:nth-of-type(1) p:first-of-type strong { font-size: calc(33 * var(--u)); }
-          article:nth-of-type(1) p:last-of-type {
-            border-radius: 999px;
-            background: {{ {'Норма':'#196243','Внимание':'#a84c13','Критично':'#bd242b'}.get(severity,'#193644') }};
-          }
-          article:nth-of-type(1) p:last-of-type ha-icon { --mdc-icon-size: calc(28 * var(--u)); color: #fff; }
-          article:nth-of-type(2) li {
-            display: grid;
-            grid-template-columns: calc(65 * var(--u)) minmax(0,1.6fr) minmax(70px,.7fr) minmax(0,.8fr);
-            align-items: center; gap: calc(9 * var(--u)); min-height: calc(66 * var(--u));
-            padding-block: 4px; border-top: 1px solid #375463;
-          }
-          article:nth-of-type(2) li > ha-icon { justify-self: center; }
-          article:nth-of-type(2) li:nth-child(2) > ha-icon { color: #00c8e9; }
-          article:nth-of-type(2) li:nth-child(3) > ha-icon { color: #ffc530; }
-          article:nth-of-type(2) li > div { min-width: 0; overflow-wrap: anywhere; }
-          article:nth-of-type(2) li strong { display: block; font-size: calc(22 * var(--u)); }
-          article:nth-of-type(2) li small { display: block; color: #c4d6df; font-size: calc(17 * var(--u)); }
-          article:nth-of-type(2) li > span {
-            width: min(100%,145px); padding: 6px 5px; background: #254451; border-radius: 999px;
-            text-align: center; font-size: calc(16 * var(--u)); font-weight: 700;
-          }
-          article:nth-of-type(2) li > span :is(b,em,i) {
-            display: block; margin: -6px -5px; padding: 6px 5px; border-radius: inherit; font-weight: 700; font-style: normal;
-          }
-          article:nth-of-type(2) li > span b { background: #d83936; color: #fff; }
-          article:nth-of-type(2) li > span em { background: #ffd447; color: #0a1519; }
-          article:nth-of-type(2) li > span i { background: #48c8f2; color: #0a1519; }
-          article:nth-of-type(n+3) { min-height: calc(360 * var(--u)); }
-          article:nth-of-type(n+3) ul { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: calc(10 * var(--u)); }
-          article:nth-of-type(n+3) li {
-            display: flex; align-items: center; gap: calc(12 * var(--u)); min-height: calc(87 * var(--u));
-            padding: calc(8 * var(--u)) calc(11 * var(--u)); border: 1px solid #2b4a57;
-            border-radius: 15px; background: linear-gradient(145deg,#142e39,#0e212c);
-          }
-          article:nth-of-type(4) li { min-height: calc(106 * var(--u)); }
-          article:nth-of-type(n+3) li div { min-width: 0; overflow-wrap: anywhere; }
-          article:nth-of-type(n+3) li strong { display: block; font-size: calc(19 * var(--u)); }
-          article:nth-of-type(n+3) li small { display: flex; align-items: center; gap: 5px; color: #c4d6df; margin-top: 5px; font-size: calc(17 * var(--u)); }
-          article:nth-of-type(n+3) li small ha-icon { --mdc-icon-size: calc(24 * var(--u)); color: #ffd447; }
-          article:nth-of-type(n+3) li small ha-icon[icon="mdi:check-circle"] { color: #43d66e; }
-          article:nth-of-type(5) ha-icon { color: #4be968; }
-          article:nth-of-type(5) h2 span {
-            margin-left: auto; padding: calc(7 * var(--u)) calc(12 * var(--u)); background: #17593a;
-            border: 1px solid #277f4d; border-radius: 999px; font-size: calc(16 * var(--u));
-          }
-          article:nth-of-type(5) h2 + div {
-            margin-top: calc(13 * var(--u)); padding: calc(16 * var(--u)) calc(18 * var(--u));
-            border: 2px solid #40d65f; border-radius: 15px; background: linear-gradient(135deg,#15352e,#102724);
-          }
-          article:nth-of-type(5) h2 + div strong { display: flex; align-items: center; gap: calc(12 * var(--u)); font-size: calc(23 * var(--u)); }
-          article:nth-of-type(5) h2 + div p { margin: calc(8 * var(--u)) 0 0; white-space: pre-line; overflow-wrap: anywhere; }
-          article:nth-of-type(5) h2 + div p:empty { display: none; }
-          @media (max-width: 1250px) {
-            article:nth-of-type(5) h2 span { display: none; }
-            article:nth-of-type(n+3) li { gap: 7px; padding-inline: 8px; }
-            article:nth-of-type(n+3) li > ha-icon { --mdc-icon-size: calc(38 * var(--u)); }
-            article:nth-of-type(2) li { grid-template-columns: 31px minmax(0,1.55fr) minmax(65px,.8fr) minmax(0,.75fr); gap: 6px; }
-            article:nth-of-type(2) li > ha-icon { --mdc-icon-size: 30px; }
-          }
-          @media (max-width: 1050px) {
-            ha-markdown-element > div {
-              grid-template-columns: repeat(2,minmax(0,1fr));
-              grid-template-areas: "bar bar" "car tasks" "systems sensors" "agent agent";
-            }
-            article:nth-of-type(n), article:nth-of-type(1) > div { min-height: 0; }
-            article:nth-of-type(1) p, article:nth-of-type(1) ul { max-width: 100%; }
-            article:nth-of-type(1) { grid-template-columns: minmax(0, 1fr); }
-            article:nth-of-type(1) > img { width: min(calc(100% - 24px),410px) !important; }
-          }
-          @media (max-width: 700px) {
-            ha-markdown-element > div { grid-template-columns: minmax(0,1fr); grid-template-areas: "bar" "car" "tasks" "systems" "sensors" "agent"; }
-            header { gap: 6px 8px; flex-wrap: wrap; }
-            nav { gap: 4px; }
-            nav :is(a, strong) { padding-inline: 10px; }
-            article:nth-of-type(2) li { grid-template-columns: 32px minmax(0,1fr) auto; padding-block: 8px; }
-            article:nth-of-type(2) li > small { grid-column: 2/-1; }
-          }
-- title: Задачи
-  path: tasks
-  icon: mdi:calendar-check-outline
-  type: panel
-  subview: true
-  cards:
-  - type: markdown
-    content: |
-      {%- set entity = 'sensor.vehicle_plan' -%}
-      {%- set tasks = state_attr(entity, 'tasks') -%}
-      {%- set connected = states(entity) not in ['unknown','unavailable'] and tasks is sequence and tasks is not string and tasks is not mapping -%}
-      {%- set slots = [
-        ('car-suspension','Диагностика подвески'),
-        ('coolant-temperature','Замена антифриза'),
-        ('oil','Замена масла и фильтра'),
-        ('car-brake-disc','Контроль тормозов'),
-        ('car-tire-alert','Контроль состояния шин')
-      ] -%}
-      <div><h2><ha-icon icon="mdi:calendar-blank-outline"></ha-icon>Плановые задачи</h2><ul>
-      {%- if connected -%}
-      {%- for row in tasks if row is mapping and row.get('title') -%}
-      {%- set tone = row.get('tone') or {'Приоритет':'critical','Ближайшее ТО':'warning','Уточнить':'warning','Планово':'planned'}.get(row.get('status') | string) -%}
-      <li><ha-icon icon="mdi:{{ slots[loop.index0][0] if loop.index0 < (slots | length) else 'calendar-check-outline' }}"></ha-icon><div><strong>{{ row.get('title') | e }}</strong><small>{{ row.get('detail','') | e }}</small></div><span>{% if tone == 'critical' %}<b>{{ (row.get('status') or 'Приоритет') | e }}</b>{% elif tone == 'warning' %}<em>{{ (row.get('status') or 'Внимание') | e }}</em>{% elif tone == 'planned' %}<i>{{ (row.get('status') or 'Планово') | e }}</i>{% else %}{{ (row.get('status') or '—') | e }}{% endif %}</span><small>{{ (row.get('due') or '—') | e }}</small></li>
-      {%- else -%}
-      <li><ha-icon icon="mdi:calendar-check-outline"></ha-icon><div><strong>Запланированных задач нет</strong></div><span>—</span><small>—</small></li>
-      {%- endfor -%}
-      {%- else -%}
-      {%- for symbol, label in slots -%}
-      <li><ha-icon icon="mdi:{{ symbol }}"></ha-icon><div><strong>{{ label }}</strong><small>Источник не подключён</small></div><span>Нет данных</span><small>—</small></li>
-      {%- endfor -%}
-      {%- endif -%}
-      </ul></div>
-    card_mod:
-      style:
-        .: |
-          ha-card {
-            height: 100%;
-            color: #f3f8fd;
-            background: linear-gradient(150deg,#142c39,#0c202a 44%,#0b1c25);
-            border: 1px solid #264554;
-            border-radius: 17px;
-            box-shadow: inset 0 1px 0 #305263;
-            --vehicle-unit: var(--vehicle-scale, clamp(.74px, .06vw, 1px));
-            --vehicle-blue: #b6e2f4;
-          }
-          ha-markdown {
-            padding: 0 !important;
-          }
-        ha-markdown $: |
-          ha-markdown-element, ha-markdown-element * { box-sizing: border-box; }
-          ha-markdown-element { font: calc(20 * var(--vehicle-unit))/1.2 Roboto, Arial, sans-serif; }
-          ha-markdown-element > div { min-height: calc(425 * var(--vehicle-unit)); padding: calc(12 * var(--vehicle-unit)) calc(18 * var(--vehicle-unit)); }
-          h2 { display: flex; align-items: center; gap: calc(18 * var(--vehicle-unit)); min-height: calc(54 * var(--vehicle-unit)); margin: 0; color: inherit; font-size: calc(28 * var(--vehicle-unit)); }
-          ha-icon { --mdc-icon-size: calc(43 * var(--vehicle-unit)); color: var(--vehicle-blue); flex: none; }
-          h2 ha-icon { margin-left: calc(11 * var(--vehicle-unit)); }
-          ul { padding: 0; margin: 0; list-style: none; }
-          li {
-            display: grid; grid-template-columns: calc(68 * var(--vehicle-unit)) minmax(0,1.55fr) minmax(70px,.7fr) minmax(0,.8fr);
-            gap: calc(10 * var(--vehicle-unit)); min-height: calc(66 * var(--vehicle-unit)); align-items: center;
-            padding: 4px 0; border-top: 1px solid #375463; overflow-wrap: anywhere;
-          }
-          li > ha-icon { justify-self: center; }
-          li:nth-child(2) > ha-icon { color: #00c8e9; }
-          li:nth-child(3) > ha-icon { color: #ffc530; }
-          strong, small { display: block; }
-          strong { font-size: calc(22 * var(--vehicle-unit)); line-height: 1.1; }
-          small { color: #c4d6df; font-size: calc(17 * var(--vehicle-unit)); margin-top: 3px; }
-          li > span {
-            position: relative; display: block; max-width: 145px; padding: 6px 5px;
-            background: #254451; border-radius: 999px; text-align: center;
-            font-weight: 700; font-size: calc(16 * var(--vehicle-unit));
-          }
-          li > span :is(b,em,i) { display: block; margin: -6px -5px; padding: 6px 5px; border-radius: inherit; font-weight: 700; font-style: normal; }
-          li > span b { background: #d83936; color: #fff; }
-          li > span em { background: #ffd447; color: #0a1519; }
-          li > span i { background: #48c8f2; color: #0a1519; }
-          @media (max-width: 1250px) {
-            li { grid-template-columns: 35px minmax(0,1.5fr) minmax(65px,.8fr) minmax(0,.75fr); gap: 6px; }
-            li > ha-icon { --mdc-icon-size: 32px; }
-          }
-          @media (max-width: 850px) {
-            ha-markdown-element > div { min-height: 0; }
-            li { grid-template-columns: 32px minmax(0,1fr) auto; padding: 8px 0; }
-            li > small { grid-column: 2 / -1; }
-          }
-- title: Датчики
-  path: sensors
-  icon: mdi:speedometer
-  type: panel
-  subview: true
-  cards:
-  - type: markdown
-    content: |
-      {%- set sensors = [
-        ('car-battery','АКБ','sensor.vehicle_battery_voltage'),
-        ('thermometer','ОЖ','sensor.vehicle_coolant_temperature'),
-        ('engine-outline','Ошибки OBD','sensor.vehicle_obd_codes'),
-        ('car-tire-alert','Давление в шинах','sensor.vehicle_tire_pressure')
-      ] -%}
-      <div><h2><ha-icon icon="mdi:speedometer"></ha-icon>Датчики <small>(доступные данные)</small></h2><ul>
-      {%- for symbol, label, entity in sensors -%}
-      {%- set value = states(entity) -%}
-      <li><ha-icon icon="mdi:{{ symbol }}"></ha-icon><div><strong>{{ label }}</strong><small>{{ states(entity, with_unit=True) | e if value not in ['unknown','unavailable',''] else 'Нет данных' }}</small></div></li>
-      {%- endfor -%}
-      </ul></div>
-    card_mod:
-      style:
-        .: |
-          ha-card {
-            height: 100%;
-            color: #f3f8fd;
-            background: linear-gradient(150deg,#142c39,#0c202a 44%,#0b1c25);
-            border: 1px solid #264554;
-            border-radius: 17px;
-            box-shadow: inset 0 1px 0 #305263;
-            --vehicle-unit: var(--vehicle-scale, clamp(.74px, .06vw, 1px));
-            --vehicle-blue: #b6e2f4;
-          }
-          ha-markdown {
-            padding: 0 !important;
-          }
-        ha-markdown $: |
-          ha-markdown-element, ha-markdown-element * { box-sizing: border-box; }
-          ha-markdown-element { font: calc(20 * var(--vehicle-unit))/1.2 Roboto, Arial, sans-serif; }
-          ha-markdown-element > div {
-            min-height: calc(360 * var(--vehicle-unit));
-            padding: calc(8 * var(--vehicle-unit)) calc(13 * var(--vehicle-unit)) calc(14 * var(--vehicle-unit));
-          }
-          h2 {
-            display: flex; align-items: center; gap: calc(12 * var(--vehicle-unit)); min-height: calc(54 * var(--vehicle-unit));
-            margin: 0 0 calc(4 * var(--vehicle-unit)); padding-left: calc(9 * var(--vehicle-unit)); color: inherit;
-            font-size: calc(26 * var(--vehicle-unit)); line-height: 1.12;
-          }
-          h2 small { margin: 0; font-size: calc(17 * var(--vehicle-unit)); font-weight: 400; }
-          ha-icon { --mdc-icon-size: calc(43 * var(--vehicle-unit)); color: var(--vehicle-blue); flex: none; }
-          ul { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: calc(10 * var(--vehicle-unit)); margin: 0; padding: 0; list-style: none; }
-          li {
-            display: flex; align-items: center; gap: calc(13 * var(--vehicle-unit)); min-height: calc(87 * var(--vehicle-unit));
-            padding: calc(8 * var(--vehicle-unit)) calc(11 * var(--vehicle-unit)); overflow-wrap: anywhere;
-            border: 1px solid #2b4a57; border-radius: 15px; background: linear-gradient(145deg,#142e39,#0e212c);
-          }
-          li > ha-icon { --mdc-icon-size: calc(48 * var(--vehicle-unit)); }
-          li > div { min-width: 0; }
-          strong { display: block; font-size: calc(19 * var(--vehicle-unit)); line-height: 1.12; }
-          small { display: flex; align-items: center; gap: 5px; color: #c4d6df; margin-top: 5px; font-size: calc(17 * var(--vehicle-unit)); }
-          small ha-icon { --mdc-icon-size: calc(24 * var(--vehicle-unit)); color: #ffd447; }
-          small ha-icon[icon="mdi:check-circle"] { color: #43d66e; }
-          h2:has(small) + ul li { min-height: calc(106 * var(--vehicle-unit)); }
-          @media (max-width: 1250px) {
-            li { gap: 7px; padding-inline: 8px; }
-            li > ha-icon { --mdc-icon-size: calc(39 * var(--vehicle-unit)); }
-          }
-          @media (max-width: 1050px) { ha-markdown-element > div { min-height: 0; } }
+  - title: Обзор
+    path: overview
+    icon: mdi:car
+    type: panel
+    cards:
+      - type: markdown
+        content: >
+          <div><article>{%- set odometer =
+          states('input_number.vehicle_odometer') -%}
+
+          {%- set severity = states('input_select.vehicle_severity') -%}
+
+          {%- set severity_text = {
+            'Норма': 'Норма',
+            'Внимание': 'Требует внимания',
+            'Критично': 'Критическая проблема'
+          }.get(severity, 'Нет данных') -%}
+
+          <img
+          src="https://raw.githubusercontent.com/MrYahin/smart_home/874d575c4435cfcfce1e65176e7515ee7be74f78/agents/vehicle/mitsubishi-eclipse-cross.png"
+          alt="Mitsubishi Eclipse Cross" width="402">
+
+          <div><h2>Mitsubishi Eclipse Cross</h2>
+
+          <p>2018 · 1.5 Turbo (бензин) · CVT · 2WD</p>
+
+          <div><p><small>Пробег</small><strong>{{
+          states('input_number.vehicle_odometer', with_unit=True) | e if
+          odometer not in ['unknown', 'unavailable', ''] else 'Нет данных'
+          }}</strong></p>
+
+          <p><small>Состояние</small><strong>{{ severity_text
+          }}</strong></p></div></div></article><article>{%- set entity =
+          'sensor.vehicle_plan' -%} {%- set tasks = state_attr(entity, 'tasks')
+          -%} {%- set connected = states(entity) not in
+          ['unknown','unavailable'] and tasks is sequence and tasks is not
+          string and tasks is not mapping -%} {%- set slots = [
+          ('car-suspension','Диагностика подвески'),
+          ('coolant-temperature','Замена антифриза'), ('oil','Замена масла и
+          фильтра'), ('car-brake-disc','Контроль тормозов'),
+          ('car-tire-alert','Контроль состояния шин') ] -%} <div><h2><ha-icon
+          icon="mdi:calendar-blank-outline"></ha-icon>Плановые задачи</h2><ul>
+          {%- if connected -%} {%- for row in tasks if row is mapping and
+          row.get('title') -%} {%- set tone = row.get('tone') or
+          {'Приоритет':'critical','Ближайшее
+          ТО':'warning','Уточнить':'warning','Планово':'planned'}.get(row.get('status')
+          | string) -%} <li><ha-icon icon="mdi:{{ slots[loop.index0][0] if
+          loop.index0 < (slots | length) else 'calendar-check-outline'
+          }}"></ha-icon><div><strong>{{ row.get('title') | e
+          }}</strong><small>{{ row.get('detail','') | e }}</small></div><span>{%
+          if tone == 'critical' %}<b>{{ (row.get('status') or 'Приоритет') | e
+          }}</b>{% elif tone == 'warning' %}<em>{{ (row.get('status') or
+          'Внимание') | e }}</em>{% elif tone == 'planned' %}<i>{{
+          (row.get('status') or 'Планово') | e }}</i>{% else %}{{
+          (row.get('status') or '—') | e }}{% endif %}</span><small>{{
+          (row.get('due') or '—') | e }}</small></li> {%- else -%} <li><ha-icon
+          icon="mdi:calendar-check-outline"></ha-icon><div><strong>Запланированных
+          задач нет</strong></div><span>—</span><small>—</small></li> {%- endfor
+          -%} {%- else -%} {%- for symbol, label in slots -%} <li><ha-icon
+          icon="mdi:{{ symbol }}"></ha-icon><div><strong>{{ label
+          }}</strong><small>Источник не подключён</small></div><span>Нет
+          данных</span><small>—</small></li> {%- endfor -%} {%- endif -%}
+          </ul></div></article><article>{%- set systems = [
+          ('engine-outline','Двигатель','sensor.vehicle_engine_status'),
+          ('cog-outline','CVT','sensor.vehicle_cvt_status'),
+          ('coolant-temperature','Охлаждение','sensor.vehicle_cooling_status'),
+          ('car-brake-disc','Тормоза','sensor.vehicle_brakes_status'),
+          ('steering','Рулевое управление','sensor.vehicle_steering_status'),
+          ('car-suspension','Подвеска','sensor.vehicle_suspension_status') ] -%}
+          <div><h2><ha-icon icon="mdi:pulse"></ha-icon>Состояние систем</h2><ul>
+          {%- for symbol, label, entity in systems -%} {%- set value =
+          states(entity) -%} <li><ha-icon icon="mdi:{{ symbol
+          }}"></ha-icon><div><strong>{{ label }}</strong><small>{% if value ==
+          'Норма' %}<ha-icon icon="mdi:check-circle"></ha-icon>{% elif value in
+          ['Внимание','Критично'] %}<ha-icon
+          icon="mdi:alert-circle"></ha-icon>{% endif %}{{ value | e if value not
+          in ['unknown','unavailable',''] else 'Нет данных'
+          }}</small></div></li> {%- endfor -%} </ul></div></article><article>{%-
+          set sensors = [
+          ('car-battery','АКБ','sensor.vehicle_battery_voltage'),
+          ('thermometer','ОЖ','sensor.vehicle_coolant_temperature'),
+          ('engine-outline','Ошибки OBD','sensor.vehicle_obd_codes'),
+          ('car-tire-alert','Давление в шинах','sensor.vehicle_tire_pressure') ]
+          -%} <div><h2><ha-icon icon="mdi:speedometer"></ha-icon>Датчики
+          <small>(доступные данные)</small></h2><ul> {%- for symbol, label,
+          entity in sensors -%} {%- set value = states(entity) -%} <li><ha-icon
+          icon="mdi:{{ symbol }}"></ha-icon><div><strong>{{ label
+          }}</strong><small>{{ states(entity, with_unit=True) | e if value not
+          in ['unknown','unavailable',''] else 'Нет данных'
+          }}</small></div></li> {%- endfor -%} </ul></div></article><article>{%-
+          set entity = 'sensor.vehicle_recommendation' -%} {%- set
+          recommendation = states(entity) -%} {%- set description =
+          state_attr(entity, 'description') -%} <div><h2><ha-icon
+          icon="mdi:robot-outline"></ha-icon>Автомобильный
+          агент<span>Рекомендация</span></h2> <div><strong><ha-icon
+          icon="mdi:target"></ha-icon>{{ 'Нет данных' if recommendation in
+          ['unknown','unavailable',''] else 'Новых рекомендаций нет' if
+          recommendation == 'none' else recommendation | e }}</strong> <p>{{
+          'Источник рекомендаций пока не подключён.' if recommendation in
+          ['unknown','unavailable',''] else description | e if recommendation !=
+          'none' and description else '' }}</p></div></div></article></div>
+        card_mod:
+          style:
+            .: >
+              ha-card { color: #f3f8fd; background: #07151e; border: 0;
+              border-radius: 0; box-shadow: none; }
+
+              ha-markdown { padding: 0 !important; }
+            ha-markdown $: >
+              {% set severity = states('input_select.vehicle_severity') %}
+
+              ha-markdown-element {
+                display: block;
+                --u: clamp(.74px, .06vw, 1px);
+                --blue: #b6e2f4;
+                font: calc(20 * var(--u))/1.2 Roboto, Arial, sans-serif;
+              }
+
+              ha-markdown-element *, ha-markdown-element *::before { box-sizing:
+              border-box; }
+
+              ha-markdown-element > div {
+                display: grid;
+                grid-template-columns: minmax(0,607fr) minmax(0,210fr) minmax(0,219fr) minmax(0,557fr);
+                grid-template-areas: "car car tasks tasks" "systems sensors sensors agent";
+                gap: calc(17 * var(--u));
+                padding: calc(12 * var(--u)) calc(16 * var(--u)) calc(20 * var(--u));
+              }
+
+              @media (min-width: 1051px) {
+                article:first-of-type {
+                  grid-area: car;
+                  display: grid;
+                  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+                  align-items: center;
+                  align-self: start;
+                  gap: 18px;
+                  padding: 16px;
+                }
+              }
+
+              article:first-of-type h2 + p + div {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+                max-width: 460px;
+              }
+
+              article:first-of-type h2 + p + div > p {
+                margin: 0;
+                padding: 9px 12px;
+                border: 1px solid #2b4b58;
+                border-radius: 12px;
+                background: #153440;
+              }
+
+              article:first-of-type h2 + p + div > p > small,
+              article:first-of-type h2 + p + div > p > strong {
+                display: block;
+              }
+
+              article:first-of-type > div > h2 {
+                display: block;
+                min-height: 0;
+                margin: 0 0 6px;
+                font-size: clamp(21px, 1.9vw, 32px);
+                line-height: 1.15;
+              }
+
+              article:first-of-type > div > h2 + p {
+                margin: 0 0 14px;
+                color: #bdd4e1;
+                font-size: clamp(14px, 1.12vw, 19px);
+              }
+
+              article {
+                min-width: 0;
+                border: 1px solid #264554;
+                border-radius: calc(17 * var(--u));
+                background: linear-gradient(150deg,#142c39,#0c202a 44%,#0b1c25);
+                box-shadow: inset 0 1px 0 #305263;
+                overflow: hidden;
+              }
+
+              article:nth-of-type(2) { grid-area: tasks; }
+
+              article:nth-of-type(3) { grid-area: systems; }
+
+              article:nth-of-type(4) { grid-area: sensors; }
+
+              article:nth-of-type(5) {
+                grid-area: agent;
+                border-color: #267c48;
+                background: linear-gradient(145deg,#13362d,#0c2020 64%);
+                box-shadow: inset 0 1px 0 #2c5e46;
+              }
+
+              article > div { padding: calc(10 * var(--u)) calc(13 * var(--u))
+              calc(14 * var(--u)); }
+
+              h2 {
+                display: flex; align-items: center; gap: calc(13 * var(--u)); min-height: calc(53 * var(--u));
+                margin: 0 0 calc(4 * var(--u)); font-size: calc(26 * var(--u)); line-height: 1.12; color: inherit;
+              }
+
+              h2 small { font-size: calc(17 * var(--u)); font-weight: 400; }
+
+              ha-icon { --mdc-icon-size: calc(43 * var(--u)); color:
+              var(--blue); flex: none; }
+
+              ul { padding: 0; margin: 0; list-style: none; }
+
+              article:nth-of-type(2) li {
+                display: grid;
+                grid-template-columns: calc(65 * var(--u)) minmax(0,1.6fr) minmax(70px,.7fr) minmax(0,.8fr);
+                align-items: center; gap: calc(9 * var(--u)); min-height: calc(66 * var(--u));
+                padding-block: 4px; border-top: 1px solid #375463;
+              }
+
+              article:nth-of-type(2) li > ha-icon { justify-self: center; }
+
+              article:nth-of-type(2) li:nth-child(2) > ha-icon { color: #00c8e9;
+              }
+
+              article:nth-of-type(2) li:nth-child(3) > ha-icon { color: #ffc530;
+              }
+
+              article:nth-of-type(2) li > div { min-width: 0; overflow-wrap:
+              anywhere; }
+
+              article:nth-of-type(2) li strong { display: block; font-size:
+              calc(22 * var(--u)); }
+
+              article:nth-of-type(2) li small { display: block; color: #c4d6df;
+              font-size: calc(17 * var(--u)); }
+
+              article:nth-of-type(2) li > span {
+                width: min(100%,145px); padding: 6px 5px; background: #254451; border-radius: 999px;
+                text-align: center; font-size: calc(16 * var(--u)); font-weight: 700;
+              }
+
+              article:nth-of-type(2) li > span :is(b,em,i) {
+                display: block; margin: -6px -5px; padding: 6px 5px; border-radius: inherit; font-weight: 700; font-style: normal;
+              }
+
+              article:nth-of-type(2) li > span b { background: #d83936; color:
+              #fff; }
+
+              article:nth-of-type(2) li > span em { background: #ffd447; color:
+              #0a1519; }
+
+              article:nth-of-type(2) li > span i { background: #48c8f2; color:
+              #0a1519; }
+
+              article:nth-of-type(n+3) { min-height: calc(360 * var(--u)); }
+
+              article:nth-of-type(n+3) ul { display: grid;
+              grid-template-columns: repeat(2,minmax(0,1fr)); gap: calc(10 *
+              var(--u)); }
+
+              article:nth-of-type(n+3) li {
+                display: flex; align-items: center; gap: calc(12 * var(--u)); min-height: calc(87 * var(--u));
+                padding: calc(8 * var(--u)) calc(11 * var(--u)); border: 1px solid #2b4a57;
+                border-radius: 15px; background: linear-gradient(145deg,#142e39,#0e212c);
+              }
+
+              article:nth-of-type(4) li { min-height: calc(106 * var(--u)); }
+
+              article:nth-of-type(n+3) li div { min-width: 0; overflow-wrap:
+              anywhere; }
+  - title: Задачи
+    path: tasks
+    type: panel
+    cards:
+      - type: markdown
+        content: >
+          {%- set entity = 'sensor.vehicle_plan' -%}
+
+          {%- set tasks = state_attr(entity, 'tasks') -%}
+
+          {%- set connected = states(entity) not in ['unknown','unavailable']
+          and tasks is sequence and tasks is not string and tasks is not mapping
+          -%}
+
+          {%- set slots = [
+            ('car-suspension','Диагностика подвески'),
+            ('coolant-temperature','Замена антифриза'),
+            ('oil','Замена масла и фильтра'),
+            ('car-brake-disc','Контроль тормозов'),
+            ('car-tire-alert','Контроль состояния шин')
+          ] -%}
+
+          <div><h2><ha-icon icon="mdi:calendar-blank-outline"></ha-icon>Плановые
+          задачи</h2><ul>
+
+          {%- if connected -%}
+
+          {%- for row in tasks if row is mapping and row.get('title') -%}
+
+          {%- set tone = row.get('tone') or {'Приоритет':'critical','Ближайшее
+          ТО':'warning','Уточнить':'warning','Планово':'planned'}.get(row.get('status')
+          | string) -%}
+
+          <li><ha-icon icon="mdi:{{ slots[loop.index0][0] if loop.index0 <
+          (slots | length) else 'calendar-check-outline'
+          }}"></ha-icon><div><strong>{{ row.get('title') | e
+          }}</strong><small>{{ row.get('detail','') | e }}</small></div><span>{%
+          if tone == 'critical' %}<b>{{ (row.get('status') or 'Приоритет') | e
+          }}</b>{% elif tone == 'warning' %}<em>{{ (row.get('status') or
+          'Внимание') | e }}</em>{% elif tone == 'planned' %}<i>{{
+          (row.get('status') or 'Планово') | e }}</i>{% else %}{{
+          (row.get('status') or '—') | e }}{% endif %}</span><small>{{
+          (row.get('due') or '—') | e }}</small></li>
+
+          {%- else -%}
+
+          <li><ha-icon
+          icon="mdi:calendar-check-outline"></ha-icon><div><strong>Запланированных
+          задач нет</strong></div><span>—</span><small>—</small></li>
+
+          {%- endfor -%}
+
+          {%- else -%}
+
+          {%- for symbol, label in slots -%}
+
+          <li><ha-icon icon="mdi:{{ symbol }}"></ha-icon><div><strong>{{ label
+          }}</strong><small>Источник не подключён</small></div><span>Нет
+          данных</span><small>—</small></li>
+
+          {%- endfor -%}
+
+          {%- endif -%}
+
+          </ul></div>
+        card_mod:
+          style:
+            .: |
+              ha-card {
+                height: 100%;
+                color: #f3f8fd;
+                background: linear-gradient(150deg,#142c39,#0c202a 44%,#0b1c25);
+                border: 1px solid #264554;
+                border-radius: 17px;
+                box-shadow: inset 0 1px 0 #305263;
+                --vehicle-unit: var(--vehicle-scale, clamp(.74px, .06vw, 1px));
+                --vehicle-blue: #b6e2f4;
+              }
+              ha-markdown {
+                padding: 0 !important;
+              }
+            ha-markdown $: >
+              ha-markdown-element, ha-markdown-element * { box-sizing:
+              border-box; }
+
+              ha-markdown-element { font: calc(20 * var(--vehicle-unit))/1.2
+              Roboto, Arial, sans-serif; }
+
+              ha-markdown-element > div { min-height: calc(425 *
+              var(--vehicle-unit)); padding: calc(12 * var(--vehicle-unit))
+              calc(18 * var(--vehicle-unit)); }
+
+              h2 { display: flex; align-items: center; gap: calc(18 *
+              var(--vehicle-unit)); min-height: calc(54 * var(--vehicle-unit));
+              margin: 0; color: inherit; font-size: calc(28 *
+              var(--vehicle-unit)); }
+
+              ha-icon { --mdc-icon-size: calc(43 * var(--vehicle-unit)); color:
+              var(--vehicle-blue); flex: none; }
+
+              h2 ha-icon { margin-left: calc(11 * var(--vehicle-unit)); }
+
+              ul { padding: 0; margin: 0; list-style: none; }
+
+              li {
+                display: grid; grid-template-columns: calc(68 * var(--vehicle-unit)) minmax(0,1.55fr) minmax(70px,.7fr) minmax(0,.8fr);
+                gap: calc(10 * var(--vehicle-unit)); min-height: calc(66 * var(--vehicle-unit)); align-items: center;
+                padding: 4px 0; border-top: 1px solid #375463; overflow-wrap: anywhere;
+              }
+
+              li > ha-icon { justify-self: center; }
+
+              li:nth-child(2) > ha-icon { color: #00c8e9; }
+
+              li:nth-child(3) > ha-icon { color: #ffc530; }
+
+              strong, small { display: block; }
+
+              strong { font-size: calc(22 * var(--vehicle-unit)); line-height:
+              1.1; }
+
+              small { color: #c4d6df; font-size: calc(17 * var(--vehicle-unit));
+              margin-top: 3px; }
+
+              li > span {
+                position: relative; display: block; max-width: 145px; padding: 6px 5px;
+                background: #254451; border-radius: 999px; text-align: center;
+                font-weight: 700; font-size: calc(16 * var(--vehicle-unit));
+              }
+
+              li > span :is(b,em,i) { display: block; margin: -6px -5px;
+              padding: 6px 5px; border-radius: inherit; font-weight: 700;
+              font-style: normal; }
+
+              li > span b { background: #d83936; color: #fff; }
+
+              li > span em { background: #ffd447; color: #0a1519; }
+
+              li > span i { background: #48c8f2; color: #0a1519; }
+
+              @media (max-width: 1250px) {
+                li { grid-template-columns: 35px minmax(0,1.5fr) minmax(65px,.8fr) minmax(0,.75fr); gap: 6px; }
+                li > ha-icon { --mdc-icon-size: 32px; }
+              }
+
+              @media (max-width: 850px) {
+                ha-markdown-element > div { min-height: 0; }
+                li { grid-template-columns: 32px minmax(0,1fr) auto; padding: 8px 0; }
+                li > small { grid-column: 2 / -1; }
+              }
+  - title: Датчики
+    path: sensors
+    type: panel
+    cards:
+      - type: markdown
+        content: >
+          {%- set sensors = [
+            ('car-battery','АКБ','sensor.vehicle_battery_voltage'),
+            ('thermometer','ОЖ','sensor.vehicle_coolant_temperature'),
+            ('engine-outline','Ошибки OBD','sensor.vehicle_obd_codes'),
+            ('car-tire-alert','Давление в шинах','sensor.vehicle_tire_pressure')
+          ] -%}
+
+          <div><h2><ha-icon icon="mdi:speedometer"></ha-icon>Датчики
+          <small>(доступные данные)</small></h2><ul>
+
+          {%- for symbol, label, entity in sensors -%}
+
+          {%- set value = states(entity) -%}
+
+          <li><ha-icon icon="mdi:{{ symbol }}"></ha-icon><div><strong>{{ label
+          }}</strong><small>{{ states(entity, with_unit=True) | e if value not
+          in ['unknown','unavailable',''] else 'Нет данных'
+          }}</small></div></li>
+
+          {%- endfor -%}
+
+          </ul></div>
+        card_mod:
+          style:
+            .: |
+              ha-card {
+                height: 100%;
+                color: #f3f8fd;
+                background: linear-gradient(150deg,#142c39,#0c202a 44%,#0b1c25);
+                border: 1px solid #264554;
+                border-radius: 17px;
+                box-shadow: inset 0 1px 0 #305263;
+                --vehicle-unit: var(--vehicle-scale, clamp(.74px, .06vw, 1px));
+                --vehicle-blue: #b6e2f4;
+              }
+              ha-markdown {
+                padding: 0 !important;
+              }
+            ha-markdown $: >
+              ha-markdown-element, ha-markdown-element * { box-sizing:
+              border-box; }
+
+              ha-markdown-element { font: calc(20 * var(--vehicle-unit))/1.2
+              Roboto, Arial, sans-serif; }
+
+              ha-markdown-element > div {
+                min-height: calc(360 * var(--vehicle-unit));
+                padding: calc(8 * var(--vehicle-unit)) calc(13 * var(--vehicle-unit)) calc(14 * var(--vehicle-unit));
+              }
+
+              h2 {
+                display: flex; align-items: center; gap: calc(12 * var(--vehicle-unit)); min-height: calc(54 * var(--vehicle-unit));
+                margin: 0 0 calc(4 * var(--vehicle-unit)); padding-left: calc(9 * var(--vehicle-unit)); color: inherit;
+                font-size: calc(26 * var(--vehicle-unit)); line-height: 1.12;
+              }
+
+              h2 small { margin: 0; font-size: calc(17 * var(--vehicle-unit));
+              font-weight: 400; }
+
+              ha-icon { --mdc-icon-size: calc(43 * var(--vehicle-unit)); color:
+              var(--vehicle-blue); flex: none; }
+
+              ul { display: grid; grid-template-columns:
+              repeat(2,minmax(0,1fr)); gap: calc(10 * var(--vehicle-unit));
+              margin: 0; padding: 0; list-style: none; }
+
+              li {
+                display: flex; align-items: center; gap: calc(13 * var(--vehicle-unit)); min-height: calc(87 * var(--vehicle-unit));
+                padding: calc(8 * var(--vehicle-unit)) calc(11 * var(--vehicle-unit)); overflow-wrap: anywhere;
+                border: 1px solid #2b4a57; border-radius: 15px; background: linear-gradient(145deg,#142e39,#0e212c);
+              }
+
+              li > ha-icon { --mdc-icon-size: calc(48 * var(--vehicle-unit)); }
+
+              li > div { min-width: 0; }
+
+              strong { display: block; font-size: calc(19 *
+              var(--vehicle-unit)); line-height: 1.12; }
+
+              small { display: flex; align-items: center; gap: 5px; color:
+              #c4d6df; margin-top: 5px; font-size: calc(17 *
+              var(--vehicle-unit)); }
+
+              small ha-icon { --mdc-icon-size: calc(24 * var(--vehicle-unit));
+              color: #ffd447; }
+
+              small ha-icon[icon="mdi:check-circle"] { color: #43d66e; }
+
+              h2:has(small) + ul li { min-height: calc(106 *
+              var(--vehicle-unit)); }
+
+              @media (max-width: 1250px) {
+                li { gap: 7px; padding-inline: 8px; }
+                li > ha-icon { --mdc-icon-size: calc(39 * var(--vehicle-unit)); }
+              }
+
+              @media (max-width: 1050px) { ha-markdown-element > div {
+              min-height: 0; } }
