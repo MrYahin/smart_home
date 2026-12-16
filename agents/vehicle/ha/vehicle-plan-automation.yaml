@@ -1,0 +1,33 @@
+alias: Автомобиль — обновить плановые задачи
+triggers:
+  - trigger: state
+    entity_id: todo.vehicle_plan
+  - trigger: homeassistant
+    event: start
+  - trigger: time_pattern
+    minutes: "/1"
+actions:
+  - action: todo.get_items
+    target:
+      entity_id: todo.vehicle_plan
+    data:
+      status: needs_action
+    response_variable: plan
+  - action: input_text.set_value
+    target:
+      entity_id: input_text.vehicle_plan_rows
+    data:
+      value: >-
+        {%- set items = plan['todo.vehicle_plan']['items'][:3] -%}
+        {%- set ns = namespace(rows=[], omitted=0) -%}
+        {%- for item in items -%}
+          {%- set due = (item.get('due') or '') | string -%}
+          {%- set candidate = ns.rows + [[item['summary'], due[:10]]] -%}
+          {%- if ('v1:' ~ ({'rows': candidate, 'omitted': 3} | to_json)) | length <= 255 -%}
+            {%- set ns.rows = candidate -%}
+          {%- else -%}
+            {%- set ns.omitted = ns.omitted + 1 -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {{ 'v1:' ~ ({'rows': ns.rows, 'omitted': ns.omitted} | to_json) }}
+mode: single

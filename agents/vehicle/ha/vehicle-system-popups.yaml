@@ -1,0 +1,442 @@
+      - type: vertical-stack
+        card_mod:
+          style: |
+            :host {
+              display: block;
+              background: linear-gradient(150deg, #142c39, #0b1c25);
+              border: 1px solid #264554;
+              border-radius: 16px;
+              padding: 12px 14px;
+              box-sizing: border-box;
+            }
+            #root { gap: 10px; }
+        cards:
+          - type: markdown
+            content: |
+              <h2><ha-icon icon="mdi:pulse"></ha-icon> Состояние систем</h2>
+            card_mod:
+              style:
+                .: |
+                  ha-card { background: transparent; border: 0; box-shadow: none; color: #f3f8fd; }
+                  ha-markdown { padding: 0 !important; }
+                ha-markdown $: |
+                  h2 { margin: 0; font-size: 20px; }
+                  ha-icon { --mdc-icon-size: 18px; }
+          - type: grid
+            columns: 3
+            square: false
+            card_mod:
+              style: |
+                #root { gap: 10px; }
+                @media (max-width: 600px) {
+                  #root { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+                }
+                @media (max-width: 380px) {
+                  #root { grid-template-columns: minmax(0, 1fr); }
+                }
+            cards:
+              - type: markdown
+                content: |-
+                  {%- set data = states('input_text.vehicle_engine_status') | from_json(default={}) -%}
+                  {%- set status = data.get('status') if data is mapping else none -%}
+                  {%- set label, icon = {
+                    'ok': ('ОК', 'check-circle-outline'),
+                    'check': ('Требует проверки', 'alert-circle-outline'),
+                    'critical': ('Критично', 'alert-octagon-outline')
+                  }.get(status, ('Оценка ещё не получена', 'help-circle-outline')) -%}
+                  <div><h3><ha-icon icon="mdi:engine-outline"></ha-icon> Двигатель</h3>
+                  <strong><ha-icon icon="mdi:{{ icon }}"></ha-icon> {{ label }}</strong></div>
+                tap_action:
+                  action: fire-dom-event
+                  browser_mod:
+                    service: browser_mod.popup
+                    data:
+                      title: Двигатель
+                      content:
+                        type: markdown
+                        content: |-
+                          {%- set data = states('input_text.vehicle_engine_status') | from_json(default={}) -%}
+                          {%- set detail = data.get('detail') if data is mapping else none -%}
+                          <p>{{ (detail | e) if detail else 'Описание пока отсутствует.' }}</p>
+                card_mod:
+                  style:
+                    .: |
+                      ha-card {
+                        height: 100%;
+                        color: #f3f8fd;
+                        background: #10232d;
+                        border: 1px solid #2b4a57;
+                        border-radius: 12px;
+                        box-shadow: none;
+                        cursor: pointer;
+                      }
+                      ha-card:hover { border-color: #70bfd4; }
+                      ha-markdown { padding: 10px 12px !important; }
+                    ha-markdown $: |
+                      h3 { margin: 0 0 4px; font-size: 16px; font-weight: 400; overflow-wrap: anywhere; }
+                      h3 ha-icon { --mdc-icon-size: 26px; vertical-align: middle; }
+                      strong { font-weight: 400; }
+                      ha-icon { --mdc-icon-size: 18px; }
+                      strong:has(ha-icon[icon="mdi:check-circle-outline"]) { color: #65d99a; }
+                      strong:has(ha-icon[icon="mdi:alert-circle-outline"]) { color: #f6cf62; }
+                      strong:has(ha-icon[icon="mdi:alert-octagon-outline"]) { color: #ff8585; }
+              - type: markdown
+                content: |-
+                  {%- set data = states('input_text.vehicle_cvt_status') | from_json(default={}) -%}
+                  {%- set status = data.get('status') if data is mapping else none -%}
+                  {%- set label, icon = {
+                    'ok': ('ОК', 'check-circle-outline'),
+                    'check': ('Требует проверки', 'alert-circle-outline'),
+                    'critical': ('Критично', 'alert-octagon-outline')
+                  }.get(status, ('Оценка ещё не получена', 'help-circle-outline')) -%}
+                  <div><h3><ha-icon icon="mdi:cog-outline"></ha-icon> CVT</h3>
+                  <strong><ha-icon icon="mdi:{{ icon }}"></ha-icon> {{ label }}</strong></div>
+                tap_action:
+                  action: fire-dom-event
+                  browser_mod:
+                    service: browser_mod.popup
+                    data:
+                      title: CVT
+                      content:
+                        type: markdown
+                        content: |-
+                          {%- set data = states('input_text.vehicle_cvt_status') | from_json(default={}) -%}
+                          {%- set detail = data.get('detail') if data is mapping else none -%}
+                          <p>{{ (detail | e) if detail else 'Описание пока отсутствует.' }}</p>
+                card_mod:
+                  style:
+                    .: |
+                      ha-card {
+                        height: 100%;
+                        color: #f3f8fd;
+                        background: #10232d;
+                        border: 1px solid #2b4a57;
+                        border-radius: 12px;
+                        box-shadow: none;
+                        cursor: pointer;
+                      }
+                      ha-card:hover { border-color: #70bfd4; }
+                      ha-markdown { padding: 10px 12px !important; }
+                    ha-markdown $: |
+                      h3 { margin: 0 0 4px; font-size: 16px; font-weight: 400; overflow-wrap: anywhere; }
+                      h3 ha-icon { --mdc-icon-size: 26px; vertical-align: middle; }
+                      strong { font-weight: 400; }
+                      ha-icon { --mdc-icon-size: 18px; }
+                      strong:has(ha-icon[icon="mdi:check-circle-outline"]) { color: #65d99a; }
+                      strong:has(ha-icon[icon="mdi:alert-circle-outline"]) { color: #f6cf62; }
+                      strong:has(ha-icon[icon="mdi:alert-octagon-outline"]) { color: #ff8585; }
+              - type: markdown
+                content: |-
+                  {%- set data = states('input_text.vehicle_cooling_status') | from_json(default={}) -%}
+                  {%- set status = data.get('status') if data is mapping else none -%}
+                  {%- set label, icon = {
+                    'ok': ('ОК', 'check-circle-outline'),
+                    'check': ('Требует проверки', 'alert-circle-outline'),
+                    'critical': ('Критично', 'alert-octagon-outline')
+                  }.get(status, ('Оценка ещё не получена', 'help-circle-outline')) -%}
+                  <div><h3><ha-icon icon="mdi:coolant-temperature"></ha-icon> Охлаждение</h3>
+                  <strong><ha-icon icon="mdi:{{ icon }}"></ha-icon> {{ label }}</strong></div>
+                tap_action:
+                  action: fire-dom-event
+                  browser_mod:
+                    service: browser_mod.popup
+                    data:
+                      title: Охлаждение
+                      content:
+                        type: markdown
+                        content: |-
+                          {%- set data = states('input_text.vehicle_cooling_status') | from_json(default={}) -%}
+                          {%- set detail = data.get('detail') if data is mapping else none -%}
+                          <p>{{ (detail | e) if detail else 'Описание пока отсутствует.' }}</p>
+                card_mod:
+                  style:
+                    .: |
+                      ha-card {
+                        height: 100%;
+                        color: #f3f8fd;
+                        background: #10232d;
+                        border: 1px solid #2b4a57;
+                        border-radius: 12px;
+                        box-shadow: none;
+                        cursor: pointer;
+                      }
+                      ha-card:hover { border-color: #70bfd4; }
+                      ha-markdown { padding: 10px 12px !important; }
+                    ha-markdown $: |
+                      h3 { margin: 0 0 4px; font-size: 16px; font-weight: 400; overflow-wrap: anywhere; }
+                      h3 ha-icon { --mdc-icon-size: 26px; vertical-align: middle; }
+                      strong { font-weight: 400; }
+                      ha-icon { --mdc-icon-size: 18px; }
+                      strong:has(ha-icon[icon="mdi:check-circle-outline"]) { color: #65d99a; }
+                      strong:has(ha-icon[icon="mdi:alert-circle-outline"]) { color: #f6cf62; }
+                      strong:has(ha-icon[icon="mdi:alert-octagon-outline"]) { color: #ff8585; }
+              - type: markdown
+                content: |-
+                  {%- set data = states('input_text.vehicle_brakes_status') | from_json(default={}) -%}
+                  {%- set status = data.get('status') if data is mapping else none -%}
+                  {%- set label, icon = {
+                    'ok': ('ОК', 'check-circle-outline'),
+                    'check': ('Требует проверки', 'alert-circle-outline'),
+                    'critical': ('Критично', 'alert-octagon-outline')
+                  }.get(status, ('Оценка ещё не получена', 'help-circle-outline')) -%}
+                  <div><h3><ha-icon icon="mdi:car-brake-alert"></ha-icon> Тормоза</h3>
+                  <strong><ha-icon icon="mdi:{{ icon }}"></ha-icon> {{ label }}</strong></div>
+                tap_action:
+                  action: fire-dom-event
+                  browser_mod:
+                    service: browser_mod.popup
+                    data:
+                      title: Тормоза
+                      content:
+                        type: markdown
+                        content: |-
+                          {%- set data = states('input_text.vehicle_brakes_status') | from_json(default={}) -%}
+                          {%- set detail = data.get('detail') if data is mapping else none -%}
+                          <p>{{ (detail | e) if detail else 'Описание пока отсутствует.' }}</p>
+                card_mod:
+                  style:
+                    .: |
+                      ha-card {
+                        height: 100%;
+                        color: #f3f8fd;
+                        background: #10232d;
+                        border: 1px solid #2b4a57;
+                        border-radius: 12px;
+                        box-shadow: none;
+                        cursor: pointer;
+                      }
+                      ha-card:hover { border-color: #70bfd4; }
+                      ha-markdown { padding: 10px 12px !important; }
+                    ha-markdown $: |
+                      h3 { margin: 0 0 4px; font-size: 16px; font-weight: 400; overflow-wrap: anywhere; }
+                      h3 ha-icon { --mdc-icon-size: 26px; vertical-align: middle; }
+                      strong { font-weight: 400; }
+                      ha-icon { --mdc-icon-size: 18px; }
+                      strong:has(ha-icon[icon="mdi:check-circle-outline"]) { color: #65d99a; }
+                      strong:has(ha-icon[icon="mdi:alert-circle-outline"]) { color: #f6cf62; }
+                      strong:has(ha-icon[icon="mdi:alert-octagon-outline"]) { color: #ff8585; }
+              - type: markdown
+                content: |-
+                  {%- set data = states('input_text.vehicle_steering_status') | from_json(default={}) -%}
+                  {%- set status = data.get('status') if data is mapping else none -%}
+                  {%- set label, icon = {
+                    'ok': ('ОК', 'check-circle-outline'),
+                    'check': ('Требует проверки', 'alert-circle-outline'),
+                    'critical': ('Критично', 'alert-octagon-outline')
+                  }.get(status, ('Оценка ещё не получена', 'help-circle-outline')) -%}
+                  <div><h3><ha-icon icon="mdi:steering"></ha-icon> Рулевое управление</h3>
+                  <strong><ha-icon icon="mdi:{{ icon }}"></ha-icon> {{ label }}</strong></div>
+                tap_action:
+                  action: fire-dom-event
+                  browser_mod:
+                    service: browser_mod.popup
+                    data:
+                      title: Рулевое управление
+                      content:
+                        type: markdown
+                        content: |-
+                          {%- set data = states('input_text.vehicle_steering_status') | from_json(default={}) -%}
+                          {%- set detail = data.get('detail') if data is mapping else none -%}
+                          <p>{{ (detail | e) if detail else 'Описание пока отсутствует.' }}</p>
+                card_mod:
+                  style:
+                    .: |
+                      ha-card {
+                        height: 100%;
+                        color: #f3f8fd;
+                        background: #10232d;
+                        border: 1px solid #2b4a57;
+                        border-radius: 12px;
+                        box-shadow: none;
+                        cursor: pointer;
+                      }
+                      ha-card:hover { border-color: #70bfd4; }
+                      ha-markdown { padding: 10px 12px !important; }
+                    ha-markdown $: |
+                      h3 { margin: 0 0 4px; font-size: 16px; font-weight: 400; overflow-wrap: anywhere; }
+                      h3 ha-icon { --mdc-icon-size: 26px; vertical-align: middle; }
+                      strong { font-weight: 400; }
+                      ha-icon { --mdc-icon-size: 18px; }
+                      strong:has(ha-icon[icon="mdi:check-circle-outline"]) { color: #65d99a; }
+                      strong:has(ha-icon[icon="mdi:alert-circle-outline"]) { color: #f6cf62; }
+                      strong:has(ha-icon[icon="mdi:alert-octagon-outline"]) { color: #ff8585; }
+              - type: markdown
+                content: |-
+                  {%- set data = states('input_text.vehicle_suspension_status') | from_json(default={}) -%}
+                  {%- set status = data.get('status') if data is mapping else none -%}
+                  {%- set label, icon = {
+                    'ok': ('ОК', 'check-circle-outline'),
+                    'check': ('Требует проверки', 'alert-circle-outline'),
+                    'critical': ('Критично', 'alert-octagon-outline')
+                  }.get(status, ('Оценка ещё не получена', 'help-circle-outline')) -%}
+                  <div><h3><ha-icon icon="mdi:wrench-outline"></ha-icon> Подвеска</h3>
+                  <strong><ha-icon icon="mdi:{{ icon }}"></ha-icon> {{ label }}</strong></div>
+                tap_action:
+                  action: fire-dom-event
+                  browser_mod:
+                    service: browser_mod.popup
+                    data:
+                      title: Подвеска
+                      content:
+                        type: markdown
+                        content: |-
+                          {%- set data = states('input_text.vehicle_suspension_status') | from_json(default={}) -%}
+                          {%- set detail = data.get('detail') if data is mapping else none -%}
+                          <p>{{ (detail | e) if detail else 'Описание пока отсутствует.' }}</p>
+                card_mod:
+                  style:
+                    .: |
+                      ha-card {
+                        height: 100%;
+                        color: #f3f8fd;
+                        background: #10232d;
+                        border: 1px solid #2b4a57;
+                        border-radius: 12px;
+                        box-shadow: none;
+                        cursor: pointer;
+                      }
+                      ha-card:hover { border-color: #70bfd4; }
+                      ha-markdown { padding: 10px 12px !important; }
+                    ha-markdown $: |
+                      h3 { margin: 0 0 4px; font-size: 16px; font-weight: 400; overflow-wrap: anywhere; }
+                      h3 ha-icon { --mdc-icon-size: 26px; vertical-align: middle; }
+                      strong { font-weight: 400; }
+                      ha-icon { --mdc-icon-size: 18px; }
+                      strong:has(ha-icon[icon="mdi:check-circle-outline"]) { color: #65d99a; }
+                      strong:has(ha-icon[icon="mdi:alert-circle-outline"]) { color: #f6cf62; }
+                      strong:has(ha-icon[icon="mdi:alert-octagon-outline"]) { color: #ff8585; }
+              - type: markdown
+                content: |-
+                  {%- set data = states('input_text.vehicle_tires_status') | from_json(default={}) -%}
+                  {%- set status = data.get('status') if data is mapping else none -%}
+                  {%- set label, icon = {
+                    'ok': ('ОК', 'check-circle-outline'),
+                    'check': ('Требует проверки', 'alert-circle-outline'),
+                    'critical': ('Критично', 'alert-octagon-outline')
+                  }.get(status, ('Оценка ещё не получена', 'help-circle-outline')) -%}
+                  <div><h3><ha-icon icon="mdi:car-tire-alert"></ha-icon> Шины</h3>
+                  <strong><ha-icon icon="mdi:{{ icon }}"></ha-icon> {{ label }}</strong></div>
+                tap_action:
+                  action: fire-dom-event
+                  browser_mod:
+                    service: browser_mod.popup
+                    data:
+                      title: Шины
+                      content:
+                        type: markdown
+                        content: |-
+                          {%- set data = states('input_text.vehicle_tires_status') | from_json(default={}) -%}
+                          {%- set detail = data.get('detail') if data is mapping else none -%}
+                          <p>{{ (detail | e) if detail else 'Описание пока отсутствует.' }}</p>
+                card_mod:
+                  style:
+                    .: |
+                      ha-card {
+                        height: 100%;
+                        color: #f3f8fd;
+                        background: #10232d;
+                        border: 1px solid #2b4a57;
+                        border-radius: 12px;
+                        box-shadow: none;
+                        cursor: pointer;
+                      }
+                      ha-card:hover { border-color: #70bfd4; }
+                      ha-markdown { padding: 10px 12px !important; }
+                    ha-markdown $: |
+                      h3 { margin: 0 0 4px; font-size: 16px; font-weight: 400; overflow-wrap: anywhere; }
+                      h3 ha-icon { --mdc-icon-size: 26px; vertical-align: middle; }
+                      strong { font-weight: 400; }
+                      ha-icon { --mdc-icon-size: 18px; }
+                      strong:has(ha-icon[icon="mdi:check-circle-outline"]) { color: #65d99a; }
+                      strong:has(ha-icon[icon="mdi:alert-circle-outline"]) { color: #f6cf62; }
+                      strong:has(ha-icon[icon="mdi:alert-octagon-outline"]) { color: #ff8585; }
+              - type: markdown
+                content: |-
+                  {%- set data = states('input_text.vehicle_electrical_status') | from_json(default={}) -%}
+                  {%- set status = data.get('status') if data is mapping else none -%}
+                  {%- set label, icon = {
+                    'ok': ('ОК', 'check-circle-outline'),
+                    'check': ('Требует проверки', 'alert-circle-outline'),
+                    'critical': ('Критично', 'alert-octagon-outline')
+                  }.get(status, ('Оценка ещё не получена', 'help-circle-outline')) -%}
+                  <div><h3><ha-icon icon="mdi:car-battery"></ha-icon> Электропитание</h3>
+                  <strong><ha-icon icon="mdi:{{ icon }}"></ha-icon> {{ label }}</strong></div>
+                tap_action:
+                  action: fire-dom-event
+                  browser_mod:
+                    service: browser_mod.popup
+                    data:
+                      title: Электропитание
+                      content:
+                        type: markdown
+                        content: |-
+                          {%- set data = states('input_text.vehicle_electrical_status') | from_json(default={}) -%}
+                          {%- set detail = data.get('detail') if data is mapping else none -%}
+                          <p>{{ (detail | e) if detail else 'Описание пока отсутствует.' }}</p>
+                card_mod:
+                  style:
+                    .: |
+                      ha-card {
+                        height: 100%;
+                        color: #f3f8fd;
+                        background: #10232d;
+                        border: 1px solid #2b4a57;
+                        border-radius: 12px;
+                        box-shadow: none;
+                        cursor: pointer;
+                      }
+                      ha-card:hover { border-color: #70bfd4; }
+                      ha-markdown { padding: 10px 12px !important; }
+                    ha-markdown $: |
+                      h3 { margin: 0 0 4px; font-size: 16px; font-weight: 400; overflow-wrap: anywhere; }
+                      h3 ha-icon { --mdc-icon-size: 26px; vertical-align: middle; }
+                      strong { font-weight: 400; }
+                      ha-icon { --mdc-icon-size: 18px; }
+                      strong:has(ha-icon[icon="mdi:check-circle-outline"]) { color: #65d99a; }
+                      strong:has(ha-icon[icon="mdi:alert-circle-outline"]) { color: #f6cf62; }
+                      strong:has(ha-icon[icon="mdi:alert-octagon-outline"]) { color: #ff8585; }
+              - type: markdown
+                content: |-
+                  {%- set data = states('input_text.vehicle_diagnostics_status') | from_json(default={}) -%}
+                  {%- set status = data.get('status') if data is mapping else none -%}
+                  {%- set label, icon = {
+                    'ok': ('ОК', 'check-circle-outline'),
+                    'check': ('Требует проверки', 'alert-circle-outline'),
+                    'critical': ('Критично', 'alert-octagon-outline')
+                  }.get(status, ('Оценка ещё не получена', 'help-circle-outline')) -%}
+                  <div><h3><ha-icon icon="mdi:pulse"></ha-icon> Диагностика OBD</h3>
+                  <strong><ha-icon icon="mdi:{{ icon }}"></ha-icon> {{ label }}</strong></div>
+                tap_action:
+                  action: fire-dom-event
+                  browser_mod:
+                    service: browser_mod.popup
+                    data:
+                      title: Диагностика OBD
+                      content:
+                        type: markdown
+                        content: |-
+                          {%- set data = states('input_text.vehicle_diagnostics_status') | from_json(default={}) -%}
+                          {%- set detail = data.get('detail') if data is mapping else none -%}
+                          <p>{{ (detail | e) if detail else 'Описание пока отсутствует.' }}</p>
+                card_mod:
+                  style:
+                    .: |
+                      ha-card {
+                        height: 100%;
+                        color: #f3f8fd;
+                        background: #10232d;
+                        border: 1px solid #2b4a57;
+                        border-radius: 12px;
+                        box-shadow: none;
+                        cursor: pointer;
+                      }
+                      ha-card:hover { border-color: #70bfd4; }
+                      ha-markdown { padding: 10px 12px !important; }
+                    ha-markdown $: |
+                      h3 { margin: 0 0 4px; font-size: 16px; font-weight: 400; overflow-wrap: anywhere; }
+                      h3 ha-icon { --mdc-icon-size: 26px; vertical-align: middle; }
+                      strong { font-weight: 400; }
+                      ha-icon { --mdc-icon-size: 18px; }
+                      strong:has(ha-icon[icon="mdi:check-circle-outline"]) { color: #65d99a; }
+                      strong:has(ha-icon[icon="mdi:alert-circle-outline"]) { color: #f6cf62; }
+                      strong:has(ha-icon[icon="mdi:alert-octagon-outline"]) { color: #ff8585; }

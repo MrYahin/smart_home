@@ -1,0 +1,26 @@
+alias: Автомобиль — обновить текущую рекомендацию
+mode: single
+sequence:
+  - action: todo.get_items
+    target:
+      entity_id: todo.avtomobil_rekomendatsii
+    data:
+      status: needs_action
+    response_variable: recommendations
+
+  - variables:
+      items: "{{ recommendations['todo.avtomobil_rekomendatsii']['items'] }}"
+
+  - action: input_text.set_value
+    target:
+      entity_id: input_text.avtomobil_tekushchaia_rekomendatsiia
+    data:
+      value: "{{ items[0]['summary'][:255] if items else '' }}"
+
+  - action: input_text.set_value
+    target:
+      entity_id: input_text.avtomobil_opisanie_rekomendatsii
+    data:
+      value: >-
+        {%- set description = (items[0].get('description') or '') if items else '' -%}
+        {{ (description | trim)[:255] }}
