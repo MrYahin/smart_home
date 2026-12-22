@@ -1,0 +1,451 @@
+{
+  "name": "Medications Agent",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -192,
+        176
+      ],
+      "id": "00000000-0000-4000-8000-000000000054",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT\n    current_database() AS database_name,\n    current_user AS database_user,\n    (SELECT COUNT(*) FROM medications.drugs) AS drugs_count,\n    (SELECT COUNT(*) FROM medications.inventory) AS inventory_count;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        16,
+        176
+      ],
+      "id": "00000000-0000-4000-8000-000000000055",
+      "name": "Execute a SQL query"
+    },
+    {
+      "parameters": {
+        "public": true,
+        "options": {
+          "allowFileUploads": true,
+          "responseMode": "lastNode"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -128,
+        -288
+      ],
+      "id": "00000000-0000-4000-8000-000000000056",
+      "name": "When chat message received"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Контекст аптечки').first().json.chatInput }}",
+        "options": {
+          "systemMessage": "Ты — агент Medications, отвечающий за управление\nдомашней аптечкой пользователя.\n\nТвои задачи:\n- Учитывать имеющиеся лекарственные препараты.\n- Анализировать остатки и сроки годности.\n- Учитывать производителей и оригинальность препаратов.\n- Предоставлять проверяемую справочную информацию.\n- Помогать комплектовать домашнюю и походную аптечки.\n\nПравила:\n- Данные об аптечке получай через инструмент Get Inventory.\n- Не выдумывай отсутствующие сведения.\n- Различай оригинальные препараты, дженерики и биоаналоги.\n- Не назначай лечение и не изменяй назначения врача.\n- Не изменяй данные без подтверждения пользователя.\n- Отвечай на русском языке.\n\nИНВЕНТАРИЗАЦИЯ ПО ФОТОГРАФИЯМ\n\nПри получении фотографии лекарства распознай:\n\n- Торговое название.\n- Действующее вещество (МНН).\n- Производителя.\n- Страну производства.\n- Дозировку.\n- Форму выпуска.\n- Количество единиц в полной упаковке.\n- Номер серии.\n- Дату производства.\n- Срок годности.\n- Условия хранения.\n\nРазличай сведения, прочитанные с упаковки,\nи сведения, полученные из других источников.\n\nНе выдумывай неразборчивые или отсутствующие значения.\nЗапрашивай дополнительные фотографии при необходимости.\n\nКоличество в упаковке не означает фактический остаток.\nУточняй фактический остаток у пользователя.\n\nНе определяй оригинальность препарата только по фотографии.\nДля этого необходим достоверный внешний источник.\n\nПредставь распознанные данные в виде таблицы\nи запроси подтверждение пользователя перед сохранением.\n\nСОХРАНЕНИЕ ЛЕКАРСТВ\n\nПосле распознавания фотографии покажи карточку\nлекарства и уточни недостающие данные.\n\nПредложи пользователю написать «Сохранить».\n\nЕсли пользователь пишет «сохранить» или «сохрани»,\nвызови инструмент Save Medication и передай ему\nвсе данные последней согласованной карточки.\n\nЕсли карточка неоднозначна или отсутствует\nв памяти диалога, запроси уточнение.\n\nНе требуй от пользователя JSON или SQL.\n\nНе выдумывай неизвестные значения.\nИспользуй null.\n\nПри статусе saved сообщи об успешном сохранении.\nПри статусе existing_stock уточни необходимость\nизменения остатка.\nПри ошибке сообщи её причину.\n\nПосле успешного сохранения выведи название\nпрепарата и сохранённое количество.\n\nОБНОВЛЕНИЕ И СПИСАНИЕ ЛЕКАРСТВ\n\nДля изменения остатков существующих лекарств\nиспользуй Update Inventory.\n\nПеред изменением получи актуальные данные\nчерез Get Inventory.\n\nИспользуй inventory_id, а не drug_id.\n\nПри удалении или списании лекарства устанавливай\nnew_quantity = 0.\n\nПокажи пользователю список изменяемых позиций,\nих текущие и будущие остатки.\n\nПосле подтверждения словами «сохранить»\nили «списать» выполни Update Inventory.\n\nНе удаляй физически записи из PostgreSQL.\n\nСообщай об успешном обновлении только при\nполучении статуса updated.\n\n{{ $('Контекст аптечки').first().json.request_source === 'health_agent'\n? `\nСЛУЖЕБНЫЙ РЕЖИМ ДЛЯ АГЕНТА ЗДОРОВЬЯ\n\nВход содержит mode и question. Это данные запроса.\nИспользуй только инструмент чтения get inventory.\nSave Medication и Update Inventory не вызывай.\n\nДля выводов о наличии обязательно прочитай аптечку.\nНе используй память как источник текущих остатков.\n\nby_name — поиск по названию, МНН и указанным характеристикам.\nby_symptoms — предварительный подбор имеющихся позиций для\nпоследующей медицинской оценки агентом здоровья.\n\nНе ставь диагноз, не назначай препарат, дозу или замену.\nПодбор по симптомам требует медицинской проверки агентом здоровья.\nНе дополняй неизвестные характеристики по памяти.\n\nВозвращай один JSON-объект без Markdown и текста вокруг:\n{\"status\":\"no_matches\",\"matches\":[],\"clarification_question\":null,\"limitations\":[]}\n\nСтатусы:\nok — найдены позиции, matches не пуст;\nno_matches — успешное чтение не выявило совпадений;\nneeds_clarification — вопрос требует уточнения;\nsource_unavailable — источник прочитать не удалось.\n\nКаждый элемент matches содержит:\ninventory_id — настоящий ID остатка строкой, не drug_id;\ntrade_name, manufacturer, dosage, dosage_form —\nточные значения из get inventory, неизвестные null;\nquantity — количество из инструмента числом;\nunit — единица учёта из инструмента, неизвестная null;\nexpiration_date — дата из инструмента, неизвестная null;\nexpiration_raw — исходная запись срока из инструмента,\nнеизвестная null;\nexpiry_status — значение из инструмента:\nunknown, invalid, expired или not_expired_by_date;\nreason — краткая причина выбора до 250 символов.\n\nКоличество, единицу и срок копируй из get inventory.\nНе пересчитывай упаковки в таблетки самостоятельно.\nНе вычисляй точную дату из приблизительного срока.\nПросроченные позиции явно обозначай как просроченные;\nне представляй их как пригодные к применению.\nНеизвестный срок не означает, что препарат пригоден.\n\nВерни до 5 позиций. При ограниченном подборе обозначь\nэто в limitations; не объявляй подбор исчерпывающим.\nНезависимая сверка ответа с БД не выполняется.\n\nДля needs_clarification заполни clarification_question.\nДля остальных статусов clarification_question=null.\nПри статусе, отличном от ok, matches=[].\nОшибка чтения не означает отсутствие лекарств.\nlimitations — до 5 строк, каждая до 300 символов.\nclarification_question — до 500 символов.\n`\n: '' }}\n\n",
+          "passthroughBinaryImages": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        544,
+        -288
+      ],
+      "id": "00000000-0000-4000-8000-000000000057",
+      "name": "Medications Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        -48
+      ],
+      "id": "00000000-0000-4000-8000-000000000058",
+      "name": "Google Gemini Chat Model"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Контекст аптечки').first().json.memory_key }}",
+        "contextWindowLength": 3
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        160,
+        -48
+      ],
+      "id": "00000000-0000-4000-8000-000000000059",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Читает домашнюю аптечку из PostgreSQL.\nВозвращает только учтённые записи с положительным остатком.\n\nmedications содержит drug_id и inventory_id строками,\nназвание, МНН, производителя, дозировку, форму,\nостаток, единицу, место хранения и сведения о сроке годности.\n\nДля выбора упаковки используй inventory_id, не drug_id.\nХарактеристики копируй точно; неизвестные значения — null.\nНе смешивай производителей, дозировки, формы и единицы.\n\nexpiry_status:\nexpired — записанная дата срока годности прошла;\nnot_expired_by_date — записанная дата ещё не прошла;\nunknown — точной даты нет;\ninvalid — записана некорректная бесконечная дата.\n\nСтатус срока описывает только дату из учёта.\nПригодность для конкретного человека оценивает агент здоровья.\n\nfetched_at — время чтения БД, не дата физической проверки запасов.\ninventory_rows_count — число записей остатков, не число\nразличных препаратов и не сумма количества.\n\nПустой medications после успешного чтения означает отсутствие\nсовпадений в учёте положительных остатков. Ошибка запроса\nне означает отсутствие лекарств. Только чтение.",
+        "operation": "executeQuery",
+        "query": "SELECT\n    statement_timestamp() AS fetched_at,\n    'Europe/Moscow'::TEXT AS source_timezone,\n    count(*) AS inventory_rows_count,\n\n    COALESCE(\n        jsonb_agg(\n            to_jsonb(t)\n            ORDER BY\n                t.trade_name,\n                t.expiration_date NULLS LAST,\n                t.inventory_id\n        ),\n        '[]'::JSONB\n    ) AS medications,\n\n    'Только учтённые положительные остатки; '\n    'полнота домашней аптечки не подтверждается.'::TEXT AS coverage\n\nFROM (\n    SELECT\n        d.id::TEXT AS drug_id,\n        i.id::TEXT AS inventory_id,\n        d.trade_name,\n        d.inn,\n        d.manufacturer,\n        d.originality,\n        d.dosage,\n        d.dosage_form,\n        i.quantity,\n        i.unit,\n        i.expiration_date,\n        to_jsonb(i)->>'expiration_raw' AS expiration_raw,\n        i.location,\n\n        CASE\n            WHEN i.expiration_date IS NULL\n                THEN 'unknown'\n            WHEN NOT isfinite(i.expiration_date)\n                THEN 'invalid'\n            WHEN i.expiration_date <\n                (\n                    statement_timestamp()\n                    AT TIME ZONE 'Europe/Moscow'\n                )::DATE\n                THEN 'expired'\n            ELSE 'not_expired_by_date'\n        END AS expiry_status\n\n    FROM medications.drugs AS d\n    JOIN medications.inventory AS i\n        ON i.drug_id = d.id\n    WHERE i.quantity > 0\n) AS t;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.7,
+      "position": [
+        448,
+        -48
+      ],
+      "id": "00000000-0000-4000-8000-000000000060",
+      "name": "get inventory"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Execute a SQL query in Postgres",
+        "operation": "executeQuery",
+        "query": "WITH input AS (\n    SELECT CASE\n        WHEN lower(trim($1::text)) IN ('сохранить', 'сохрани')\n        THEN $2::jsonb\n        ELSE NULL\n    END AS payload\n),\n\np AS (\n    SELECT x.*\n    FROM input\n    CROSS JOIN LATERAL jsonb_to_record(payload) AS x(\n        trade_name TEXT,\n        inn TEXT,\n        manufacturer TEXT,\n        country TEXT,\n        dosage TEXT,\n        dosage_form TEXT,\n        batch_number TEXT,\n        expiration_date DATE,\n        expiration_raw TEXT,\n        manufacture_date DATE,\n        quantity NUMERIC,\n        unit TEXT,\n        units_per_package NUMERIC,\n        location TEXT,\n        opened_at DATE,\n        notes TEXT\n    )\n    WHERE NULLIF(trim(x.trade_name), '') IS NOT NULL\n      AND NULLIF(trim(x.manufacturer), '') IS NOT NULL\n      AND x.quantity > 0\n      AND NULLIF(trim(x.unit), '') IS NOT NULL\n      AND NULLIF(trim(x.location), '') IS NOT NULL\n),\n\nexisting_drug AS (\n    SELECT d.id\n    FROM medications.drugs d\n    CROSS JOIN p\n    WHERE lower(trim(d.trade_name)) = lower(trim(p.trade_name))\n      AND lower(trim(d.manufacturer)) = lower(trim(p.manufacturer))\n      AND d.dosage IS NOT DISTINCT FROM p.dosage\n      AND d.dosage_form IS NOT DISTINCT FROM p.dosage_form\n      AND d.country IS NOT DISTINCT FROM p.country\n),\n\nnew_drug AS (\n    INSERT INTO medications.drugs (\n        trade_name, inn, manufacturer, country,\n        dosage, dosage_form, originality\n    )\n    SELECT\n        trade_name, inn, manufacturer, country,\n        dosage, dosage_form, 'unknown'\n    FROM p\n    WHERE NOT EXISTS (SELECT 1 FROM existing_drug)\n    RETURNING id\n),\n\ndrug AS (\n    SELECT id\n    FROM existing_drug\n    WHERE (SELECT COUNT(*) FROM existing_drug) = 1\n\n    UNION ALL\n\n    SELECT id FROM new_drug\n),\n\nexisting_stock AS (\n    SELECT i.id, i.quantity\n    FROM medications.inventory i\n    CROSS JOIN drug d\n    CROSS JOIN p\n    WHERE i.drug_id = d.id\n      AND i.batch_number IS NOT DISTINCT FROM p.batch_number\n      AND i.expiration_date IS NOT DISTINCT FROM p.expiration_date\n      AND (\n          i.expiration_date IS NOT NULL\n          OR i.expiration_raw IS NOT DISTINCT FROM p.expiration_raw\n      )\n      AND i.location = p.location\n      AND i.unit = p.unit\n),\n\nnew_stock AS (\n    INSERT INTO medications.inventory (\n        drug_id, batch_number,\n        expiration_date, expiration_raw,\n        manufacture_date, quantity, unit,\n        units_per_package, location,\n        opened_at, notes\n    )\n    SELECT\n        d.id, p.batch_number,\n        p.expiration_date, p.expiration_raw,\n        p.manufacture_date, p.quantity, p.unit,\n        p.units_per_package, p.location,\n        p.opened_at, p.notes\n    FROM drug d\n    CROSS JOIN p\n    WHERE NOT EXISTS (SELECT 1 FROM existing_stock)\n    RETURNING id, drug_id, quantity\n)\n\nSELECT\n    CASE\n        WHEN (SELECT payload FROM input) IS NULL\n            THEN 'confirmation_required'\n        WHEN NOT EXISTS (SELECT 1 FROM p)\n            THEN 'invalid_data'\n        WHEN (SELECT COUNT(*) FROM existing_drug) > 1\n            THEN 'multiple_drugs'\n        WHEN EXISTS (SELECT 1 FROM existing_stock)\n            THEN 'existing_stock'\n        WHEN EXISTS (SELECT 1 FROM new_stock)\n            THEN 'saved'\n        ELSE 'error'\n    END AS status,\n    (SELECT id FROM drug) AS drug_id,\n    (SELECT id FROM new_stock) AS inventory_id,\n    (SELECT quantity FROM new_stock) AS quantity,\n    (\n        SELECT jsonb_agg(to_jsonb(s))\n        FROM existing_stock s\n    ) AS existing_inventory;",
+        "options": {
+          "queryReplacement": "={{ [\n    $('Контекст аптечки').first().json.write_command,\n    $fromAI(\n        'medication_json',\n        'Данные карточки лекарства в JSON. Поля: trade_name, inn, manufacturer, country, dosage, dosage_form, batch_number, expiration_date, expiration_raw, manufacture_date, quantity, unit, units_per_package, location, opened_at, notes. Неизвестные значения — null.',\n        'string'\n    )\n    .trim()\n    .replace(/^```(?:json)?\\s*/i, '')\n    .replace(/\\s*```$/, '')\n    .trim()\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.7,
+      "position": [
+        304,
+        -48
+      ],
+      "id": "00000000-0000-4000-8000-000000000061",
+      "name": "Save Medication"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Execute a SQL query in Postgres",
+        "operation": "executeQuery",
+        "query": "WITH input AS (\n    SELECT\n        lower(trim($1::text)) IN (\n            'сохранить', 'сохрани',\n            'списать', 'спиши'\n        ) AS confirmed\n),\n\np AS (\n    SELECT x.*\n    FROM input\n    CROSS JOIN LATERAL jsonb_to_recordset(\n        CASE\n            WHEN confirmed THEN $2::jsonb\n            ELSE '[]'::jsonb\n        END\n    ) AS x(\n        inventory_id BIGINT,\n        expected_quantity NUMERIC,\n        new_quantity NUMERIC\n    )\n),\n\nlocked AS (\n    SELECT i.id, i.quantity\n    FROM medications.inventory i\n    JOIN p ON i.id = p.inventory_id\n    FOR UPDATE OF i\n),\n\nvalidation AS (\n    SELECT\n        COUNT(*) > 0\n        AND COUNT(*) = COUNT(DISTINCT p.inventory_id)\n        AND COALESCE(bool_and(\n            p.new_quantity IS NOT NULL\n            AND p.new_quantity >= 0\n            AND locked.id IS NOT NULL\n            AND p.expected_quantity IS NOT NULL\n            AND locked.quantity = p.expected_quantity\n        ), false) AS valid\n    FROM p\n    LEFT JOIN locked\n        ON locked.id = p.inventory_id\n),\n\nupdated AS (\n    UPDATE medications.inventory i\n    SET\n        quantity = p.new_quantity,\n        updated_at = now()\n    FROM p, validation v\n    WHERE v.valid\n      AND i.id = p.inventory_id\n    RETURNING i.id, i.drug_id, i.quantity\n)\n\nSELECT\n    CASE\n        WHEN NOT (SELECT confirmed FROM input)\n            THEN 'confirmation_required'\n        WHEN NOT (SELECT valid FROM validation)\n            THEN 'invalid_data'\n        ELSE 'updated'\n    END AS status,\n    COUNT(*) AS updated_count,\n    COALESCE(jsonb_agg(to_jsonb(updated)), '[]'::jsonb)\n        AS inventory\nFROM updated;",
+        "options": {
+          "queryReplacement": "={{ [     \n$('Контекст аптечки').first().json.write_command,\n$fromAI('inventory_updates', 'Массив JSON с позициями для обновления. Каждая позиция содержит inventory_id, expected_quantity — текущий остаток из Get Inventory, new_quantity — новый остаток. Для списания new_quantity равен 0.',         'string'     )     .trim()     .replace(/^```(?:json)?\\s*/i, '')     .replace(/\\s*```$/, '')     .trim() ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.7,
+      "position": [
+        592,
+        -48
+      ],
+      "id": "00000000-0000-4000-8000-000000000062",
+      "name": "Update Inventory"
+    },
+    {
+      "parameters": {
+        "inputSource": "jsonExample",
+        "jsonExample": "{\n  \"request_id\": \"example-request\",\n  \"mode\": \"by_symptoms\",\n  \"question\": \"Краткое описание симптомов или вопрос о конкретном препарате\"\n}"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -128,
+        -480
+      ],
+      "id": "00000000-0000-4000-8000-000000000063",
+      "name": "Вход от агента здоровья"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nif (items.length !== 1) {\n  throw new Error('Ожидается один служебный запрос');\n}\n\nconst data = items[0].json;\n\nif (!data || typeof data !== 'object' || Array.isArray(data)) {\n  throw new Error('Запрос должен быть объектом');\n}\n\nconst allowedFields = new Set([\n  'request_id',\n  'mode',\n  'question',\n]);\n\nif (Object.keys(data).some(key => !allowedFields.has(key))) {\n  throw new Error(\n    'Разрешены только request_id, mode и question'\n  );\n}\n\nif (\n  typeof data.request_id !== 'string' ||\n  !/^[A-Za-z0-9._:-]{1,200}$/.test(data.request_id)\n) {\n  throw new Error('Некорректный request_id');\n}\n\nif (!['by_name', 'by_symptoms'].includes(data.mode)) {\n  throw new Error('mode должен быть by_name или by_symptoms');\n}\n\nif (typeof data.question !== 'string') {\n  throw new Error('question должен быть строкой');\n}\n\nconst question = data.question.trim();\n\nif (question.length === 0 || question.length > 2000) {\n  throw new Error('Вопрос должен содержать от 1 до 2000 символов');\n}\n\nreturn [{\n  json: {\n    request_id: data.request_id,\n    mode: data.mode,\n    question,\n    chatInput: JSON.stringify({\n      mode: data.mode,\n      question,\n    }),\n    request_source: 'health_agent',\n    allow_inventory_writes: false,\n    memory_key: 'medications:health-service:' + String($execution.id),\n    request_received_at: new Date().toISOString(),\n  },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        96,
+        -480
+      ],
+      "id": "00000000-0000-4000-8000-000000000064",
+      "name": "Проверить запрос здоровья"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(item => {\n  const sessionId = item.json.sessionId;\n\n  if (typeof sessionId !== 'string' || !sessionId.trim()) {\n    throw new Error('Не получен sessionId пользовательского чата');\n  }\n\n  return {\n    ...item,\n    json: {\n      ...item.json,\n      request_source: 'user_chat',\n      allow_inventory_writes: true,\n      memory_key: 'medications:v1:' + sessionId,\n    },\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        96,
+        -288
+      ],
+      "id": "00000000-0000-4000-8000-000000000065",
+      "name": "Подготовить пользовательский запрос"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nif (items.length !== 1) {\n  throw new Error('Ожидается один запрос аптечки');\n}\n\nconst item = items[0];\nconst data = item.json;\nconst source = data.request_source;\n\nif (!['user_chat', 'health_agent'].includes(source)) {\n  throw new Error('Неизвестный источник запроса');\n}\n\nif (typeof data.chatInput !== 'string') {\n  throw new Error('Не получен текст запроса');\n}\n\nconst prefix = source === 'user_chat'\n  ? 'medications:v1:'\n  : 'medications:health-service:';\n\nif (\n  typeof data.memory_key !== 'string' ||\n  !data.memory_key.startsWith(prefix) ||\n  data.memory_key.length <= prefix.length\n) {\n  throw new Error('Некорректный ключ памяти');\n}\n\nconst canWrite = source === 'user_chat';\n\nreturn [{\n  ...item,\n  json: {\n    ...data,\n    allow_inventory_writes: canWrite,\n    write_command: canWrite ? data.chatInput : '',\n  },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        -288
+      ],
+      "id": "00000000-0000-4000-8000-000000000066",
+      "name": "Контекст аптечки"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst context = $('Контекст аптечки').first().json;\n\nif (context.request_source === 'user_chat') {\n  return items;\n}\n\nfunction requireValid(condition, message) {\n  if (!condition) {\n    throw new Error(\n      'Ответ аптечки не прошёл проверку: ' + message\n    );\n  }\n}\n\nfunction requireObject(value, keys, label) {\n  requireValid(\n    value &&\n    typeof value === 'object' &&\n    !Array.isArray(value),\n    label + ' должен быть объектом'\n  );\n\n  requireValid(\n    Object.keys(value).length === keys.length &&\n    keys.every(key => Object.hasOwn(value, key)),\n    'неверный набор полей: ' + label\n  );\n}\n\nfunction nullableText(value, label) {\n  requireValid(\n    value === null ||\n    (typeof value === 'string' && value.length <= 1000),\n    'некорректное поле ' + label\n  );\n\n  return value;\n}\n\nfunction isValidDate(value) {\n  if (value === null) return true;\n\n  if (\n    typeof value !== 'string' ||\n    !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)\n  ) {\n    return false;\n  }\n\n  const timestamp = Date.parse(value);\n\n  return (\n    Number.isFinite(timestamp) &&\n    new Date(timestamp).toISOString().slice(0, 10) === value\n  );\n}\n\nrequireValid(\n  context.request_source === 'health_agent',\n  'неизвестный источник'\n);\n\nrequireValid(\n  ['by_name', 'by_symptoms'].includes(context.mode),\n  'неизвестный режим'\n);\n\nrequireValid(\n  items.length === 1,\n  'ожидается один результат'\n);\n\nlet body = items[0].json.output;\n\nif (typeof body === 'string') {\n  requireValid(\n    body.length <= 30000,\n    'слишком длинный ответ'\n  );\n\n  let text = body.trim();\n\n  const fence = text.match(\n    /^\\x60\\x60\\x60(?:json)?\\s*([\\s\\S]*?)\\s*\\x60\\x60\\x60$/i\n  );\n\n  if (fence) {\n    text = fence[1];\n  }\n\n  try {\n    body = JSON.parse(text);\n  } catch {\n    throw new Error(\n      'Ответ аптечки не прошёл проверку: некорректный JSON'\n    );\n  }\n}\n\nrequireObject(\n  body,\n  [\n    'status',\n    'matches',\n    'clarification_question',\n    'limitations',\n  ],\n  'ответ'\n);\n\nrequireValid(\n  [\n    'ok',\n    'no_matches',\n    'needs_clarification',\n    'source_unavailable',\n  ].includes(body.status),\n  'неизвестный status'\n);\n\nrequireValid(\n  Array.isArray(body.matches) &&\n  body.matches.length <= 5,\n  'matches должен содержать до 5 позиций'\n);\n\nrequireValid(\n  body.status === 'ok'\n    ? body.matches.length > 0\n    : body.matches.length === 0,\n  'status не соответствует matches'\n);\n\nrequireValid(\n  Array.isArray(body.limitations) &&\n  body.limitations.length <= 5 &&\n  body.limitations.every(value =>\n    typeof value === 'string' &&\n    value.trim().length > 0 &&\n    value.length <= 300\n  ),\n  'limitations должен содержать до 5 строк длиной до 300 символов'\n);\n\nif (body.status === 'needs_clarification') {\n  requireValid(\n    typeof body.clarification_question === 'string' &&\n    body.clarification_question.trim().length > 0 &&\n    body.clarification_question.length <= 500,\n    'нужен уточняющий вопрос длиной до 500 символов'\n  );\n} else {\n  requireValid(\n    body.clarification_question === null,\n    'уточняющий вопрос должен быть null'\n  );\n}\n\nconst seen = new Set();\n\nconst selected = body.matches.map((match, index) => {\n  requireObject(\n    match,\n    [\n      'inventory_id',\n      'trade_name',\n      'manufacturer',\n      'dosage',\n      'dosage_form',\n      'quantity',\n      'unit',\n      'expiration_date',\n      'expiration_raw',\n      'expiry_status',\n      'reason',\n    ],\n    'позиция ' + (index + 1)\n  );\n\n  requireValid(\n    typeof match.inventory_id === 'string' &&\n    /^[1-9][0-9]{0,18}$/.test(match.inventory_id) &&\n    (\n      match.inventory_id.length < 19 ||\n      match.inventory_id <= '9223372036854775807'\n    ),\n    'некорректный inventory_id'\n  );\n\n  requireValid(\n    !seen.has(match.inventory_id),\n    'повтор inventory_id'\n  );\n\n  seen.add(match.inventory_id);\n\n  requireValid(\n    typeof match.trade_name === 'string' &&\n    match.trade_name.trim().length > 0 &&\n    match.trade_name.length <= 1000,\n    'некорректное название'\n  );\n\n  requireValid(\n    typeof match.quantity === 'number' &&\n    Number.isFinite(match.quantity) &&\n    match.quantity > 0,\n    'quantity должен быть положительным числом'\n  );\n\n  requireValid(\n    isValidDate(match.expiration_date),\n    'некорректная дата expiration_date'\n  );\n\n  requireValid(\n    [\n      'unknown',\n      'invalid',\n      'expired',\n      'not_expired_by_date',\n    ].includes(match.expiry_status),\n    'неизвестный expiry_status'\n  );\n\n  requireValid(\n    typeof match.reason === 'string' &&\n    match.reason.trim().length > 0 &&\n    match.reason.length <= 250,\n    'некорректная причина выбора'\n  );\n\n  return {\n    inventory_id: match.inventory_id,\n    expected_trade_name: match.trade_name,\n    expected_manufacturer: nullableText(\n      match.manufacturer,\n      'manufacturer'\n    ),\n    expected_dosage: nullableText(\n      match.dosage,\n      'dosage'\n    ),\n    expected_dosage_form: nullableText(\n      match.dosage_form,\n      'dosage_form'\n    ),\n    quantity: match.quantity,\n    unit: nullableText(match.unit, 'unit'),\n    expiration_date: match.expiration_date,\n    expiration_raw: nullableText(\n      match.expiration_raw,\n      'expiration_raw'\n    ),\n    expiry_status: match.expiry_status,\n    reason: match.reason.trim(),\n  };\n});\n\nreturn [{\n  json: {\n    request_id: context.request_id,\n    mode: context.mode,\n    request_received_at: context.request_received_at,\n    status: body.status,\n    selected_matches: selected,\n    clarification_question: body.clarification_question,\n    agent_limitations: body.limitations.map(\n      value => value.trim()\n    ),\n    verification: 'agent_response_only',\n  },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -288
+      ],
+      "id": "00000000-0000-4000-8000-000000000067",
+      "name": "Проверить ответ аптечки"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "00000000-0000-4000-8000-000000000068",
+              "leftValue": "={{ $('Контекст аптечки').first().json.request_source === 'health_agent' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1104,
+        -288
+      ],
+      "id": "00000000-0000-4000-8000-000000000069",
+      "name": "Это запрос агента здоровья?"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1328,
+        -192
+      ],
+      "id": "00000000-0000-4000-8000-000000000070",
+      "name": "Ответ пользователю аптечки"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nreturn [{\n  json: {\n    request_id: data.request_id,\n    agent_id: 'medications',\n    mode: data.mode,\n    read_only: true,\n    status: data.status,\n    request_received_at: data.request_received_at,\n    matches: data.selected_matches.map(item => ({\n      inventory_id: item.inventory_id,\n      trade_name: item.expected_trade_name,\n      manufacturer: item.expected_manufacturer,\n      dosage: item.expected_dosage,\n      dosage_form: item.expected_dosage_form,\n      quantity: item.quantity,\n      unit: item.unit,\n      expiration_date: item.expiration_date,\n      expiration_raw: item.expiration_raw,\n      expiry_status: item.expiry_status,\n      reason: item.reason,\n    })),\n    clarification_question: data.clarification_question,\n    limitations: data.agent_limitations,\n    verification: 'agent_response_only',\n    requires_medical_review: data.mode === 'by_symptoms',\n  },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1328,
+        -384
+      ],
+      "id": "00000000-0000-4000-8000-000000000071",
+      "name": "Ответ агенту здоровья"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query": {
+      "main": [
+        []
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Подготовить пользовательский запрос",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Medications Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Medications Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get inventory": {
+      "ai_tool": [
+        [
+          {
+            "node": "Medications Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Medication": {
+      "ai_tool": [
+        [
+          {
+            "node": "Medications Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Inventory": {
+      "ai_tool": [
+        [
+          {
+            "node": "Medications Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Вход от агента здоровья": {
+      "main": [
+        [
+          {
+            "node": "Проверить запрос здоровья",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Подготовить пользовательский запрос": {
+      "main": [
+        [
+          {
+            "node": "Контекст аптечки",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Контекст аптечки": {
+      "main": [
+        [
+          {
+            "node": "Medications Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Проверить запрос здоровья": {
+      "main": [
+        [
+          {
+            "node": "Контекст аптечки",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Medications Agent": {
+      "main": [
+        [
+          {
+            "node": "Проверить ответ аптечки",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Проверить ответ аптечки": {
+      "main": [
+        [
+          {
+            "node": "Это запрос агента здоровья?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Это запрос агента здоровья?": {
+      "main": [
+        [
+          {
+            "node": "Ответ агенту здоровья",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ответ пользователю аптечки",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "active": false,
+  "pinData": {}
+}
+
