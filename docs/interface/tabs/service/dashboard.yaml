@@ -1,0 +1,1349 @@
+views:
+  - path: battery
+    title: Battery
+    icon: mdi:battery
+    type: custom:grid-layout
+    layout:
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr))
+      grid-gap: 12px
+      margin: 0px
+      padding: 8px
+    cards:
+      - type: custom:button-card
+        entity: sensor.1_switch_battery
+        show_icon: false
+        show_name: false
+        show_state: false
+        custom_fields:
+          percent: |
+            [[[
+              return `${entity.state}%`;
+            ]]]
+          icon: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <ha-icon
+                  icon="mdi:battery"
+                  style="width:24px;height:24px;color:${color};">
+                </ha-icon>
+              `;
+            ]]]
+          name: aqara 1 switch
+          type: |
+            Battery: CR2032
+          bar: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <div style="width:100%;height:10px;background:rgba(255,255,255,.08);border-radius:999px;">
+                  <div style="width:${entity.state}%;height:100%;background:${color};border-radius:999px;"></div>
+                </div>
+              `;
+            ]]]
+        styles:
+          card:
+            - height: 170px
+            - width: 100%
+            - box-sizing: border-box
+            - border-radius: 18px
+            - padding: 12px
+            - background: rgb(28,28,28)
+          grid:
+            - grid-template-areas: |
+                "percent icon"
+                "name name"
+                "type type"
+                "bar bar"
+            - grid-template-columns: 1fr 30px
+            - grid-template-rows: 70px 30px 20px 30px
+          custom_fields:
+            percent:
+              - font-size: 52px
+              - font-weight: 500
+              - justify-self: center
+              - align-self: center
+            icon:
+              - padding-top: 6px
+              - font-size: 13px
+              - opacity: 0.7
+              - width: 22px
+              - height: 22px
+            name:
+              - font-size: 12px
+              - justify-self: center
+              - text-align: center
+            type:
+              - font-size: 16px
+              - justify-self: center
+            bar:
+              - width: 100%
+              - align-self: end
+              - height: 22px
+              - padding-top: 15px
+      - type: custom:button-card
+        entity: sensor.bath_hum_temp_battery
+        template: null
+        show_icon: false
+        show_name: false
+        show_state: false
+        custom_fields:
+          percent: |
+            [[[
+              return `${entity.state}%`;
+            ]]]
+          icon: |
+            [[[
+              let color = "#4caf50";
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `<ha-icon icon="mdi:battery" style="width:24px;height:24px;color:${color};"></ha-icon>`;
+            ]]]
+          name: bath humidity
+          type: |
+            Battery: CR2430
+          bar: |
+            [[[
+              let color = "#4caf50";
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `<div style="width:100%;height:10px;background:rgba(255,255,255,.08);border-radius:999px;"><div style="width:${entity.state}%;height:100%;background:${color};border-radius:999px;"></div></div>`;
+            ]]]
+        styles:
+          card:
+            - height: 170px
+            - width: 100%
+            - box-sizing: border-box
+            - border-radius: 18px
+            - padding: 12px
+            - background: rgb(28,28,28)
+          grid:
+            - grid-template-areas: |
+                "percent icon"
+                "name name"
+                "type type"
+                "bar bar"
+            - grid-template-columns: 1fr 30px
+            - grid-template-rows: 70px 30px 20px 30px
+          custom_fields:
+            percent:
+              - font-size: 52px
+              - font-weight: 500
+              - justify-self: center
+              - align-self: center
+            icon:
+              - padding-top: 6px
+              - font-size: 13px
+              - opacity: 0.7
+              - width: 22px
+              - height: 22px
+            name:
+              - font-size: 12px
+              - justify-self: center
+              - text-align: center
+            type:
+              - font-size: 16px
+              - justify-self: center
+            bar:
+              - width: 100%
+              - align-self: end
+              - height: 22px
+              - padding-top: 15px
+      - type: custom:button-card
+        entity: sensor.leak_sonoff_battery
+        show_icon: false
+        show_name: false
+        show_state: false
+        custom_fields:
+          percent: |
+            [[[
+              return `${entity.state}%`;
+            ]]]
+          icon: |
+            [[[
+              let color = "#4caf50";
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `<ha-icon icon="mdi:battery" style="width:24px;height:24px;color:${color};"></ha-icon>`;
+            ]]]
+          name: kitchen leak
+          type: |
+            Battery: CR2032
+          bar: |
+            [[[
+              let color = "#4caf50";
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `<div style="width:100%;height:10px;background:rgba(255,255,255,.08);border-radius:999px;"><div style="width:${entity.state}%;height:100%;background:${color};border-radius:999px;"></div></div>`;
+            ]]]
+        styles:
+          card:
+            - height: 170px
+            - width: 100%
+            - box-sizing: border-box
+            - border-radius: 18px
+            - padding: 12px
+            - background: rgb(28,28,28)
+          grid:
+            - grid-template-areas: |
+                "percent icon"
+                "name name"
+                "type type"
+                "bar bar"
+            - grid-template-columns: 1fr 30px
+            - grid-template-rows: 70px 30px 20px 30px
+          custom_fields:
+            percent:
+              - font-size: 52px
+              - font-weight: 500
+              - justify-self: center
+              - align-self: center
+            icon:
+              - padding-top: 6px
+              - font-size: 13px
+              - opacity: 0.7
+              - width: 22px
+              - height: 22px
+            name:
+              - font-size: 12px
+              - justify-self: center
+              - text-align: center
+            type:
+              - font-size: 16px
+              - justify-self: center
+            bar:
+              - width: 100%
+              - align-self: end
+              - height: 22px
+              - padding-top: 15px
+      - type: custom:button-card
+        entity: sensor.replace_zigbee_device_01_battery
+        show_icon: false
+        show_name: false
+        show_state: false
+        custom_fields:
+          percent: |
+            [[[
+              return `${entity.state}%`;
+            ]]]
+          icon: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <ha-icon
+                  icon="mdi:battery"
+                  style="width:24px;height:24px;color:${color};">
+                </ha-icon>
+              `;
+            ]]]
+          name: xiaomi temp hum
+          type: |
+            Battery: CR2032
+          bar: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <div style="width:100%;height:10px;background:rgba(255,255,255,.08);border-radius:999px;">
+                  <div style="width:${entity.state}%;height:100%;background:${color};border-radius:999px;"></div>
+                </div>
+              `;
+            ]]]
+        styles:
+          card:
+            - height: 170px
+            - width: 100%
+            - box-sizing: border-box
+            - border-radius: 18px
+            - padding: 12px
+            - background: rgb(28,28,28)
+          grid:
+            - grid-template-areas: |
+                "percent icon"
+                "name name"
+                "type type"
+                "bar bar"
+            - grid-template-columns: 1fr 30px
+            - grid-template-rows: 70px 30px 20px 30px
+          custom_fields:
+            percent:
+              - font-size: 52px
+              - font-weight: 500
+              - justify-self: center
+              - align-self: center
+            icon:
+              - padding-top: 6px
+              - font-size: 13px
+              - opacity: 0.7
+              - width: 22px
+              - height: 22px
+            name:
+              - font-size: 12px
+      - type: custom:button-card
+        entity: sensor.replace_zigbee_device_02_battery
+        show_icon: false
+        show_name: false
+        show_state: false
+        custom_fields:
+          percent: |
+            [[[
+              return `${entity.state}%`;
+            ]]]
+          icon: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <ha-icon
+                  icon="mdi:battery"
+                  style="width:24px;height:24px;color:${color};">
+                </ha-icon>
+              `;
+            ]]]
+          name: bath_leak
+          type: |
+            Battery: CR2032
+          bar: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <div style="width:100%;height:10px;background:rgba(255,255,255,.08);border-radius:999px;">
+                  <div style="width:${entity.state}%;height:100%;background:${color};border-radius:999px;"></div>
+                </div>
+              `;
+            ]]]
+        styles:
+          card:
+            - height: 170px
+            - width: 100%
+            - box-sizing: border-box
+            - border-radius: 18px
+            - padding: 12px
+            - background: rgb(28,28,28)
+          grid:
+            - grid-template-areas: |
+                "percent icon"
+                "name name"
+                "type type"
+                "bar bar"
+            - grid-template-columns: 1fr 30px
+            - grid-template-rows: 70px 30px 20px 30px
+          custom_fields:
+            percent:
+              - font-size: 52px
+              - font-weight: 500
+              - justify-self: center
+              - align-self: center
+            icon:
+              - padding-top: 6px
+              - font-size: 13px
+              - opacity: 0.7
+              - width: 22px
+              - height: 22px
+            name:
+              - font-size: 12px
+      - type: custom:button-card
+        entity: sensor.replace_zigbee_device_03_battery_2
+        show_icon: false
+        show_name: false
+        show_state: false
+        custom_fields:
+          percent: |
+            [[[
+              return `${entity.state}%`;
+            ]]]
+          icon: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <ha-icon
+                  icon="mdi:battery"
+                  style="width:24px;height:24px;color:${color};">
+                </ha-icon>
+              `;
+            ]]]
+          name: panel switch
+          type: |
+            Battery: CR2032
+          bar: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <div style="width:100%;height:10px;background:rgba(255,255,255,.08);border-radius:999px;">
+                  <div style="width:${entity.state}%;height:100%;background:${color};border-radius:999px;"></div>
+                </div>
+              `;
+            ]]]
+        styles:
+          card:
+            - height: 170px
+            - width: 100%
+            - box-sizing: border-box
+            - border-radius: 18px
+            - padding: 12px
+            - background: rgb(28,28,28)
+          grid:
+            - grid-template-areas: |
+                "percent icon"
+                "name name"
+                "type type"
+                "bar bar"
+            - grid-template-columns: 1fr 30px
+            - grid-template-rows: 70px 30px 20px 30px
+          custom_fields:
+            percent:
+              - font-size: 52px
+              - font-weight: 500
+              - justify-self: center
+              - align-self: center
+            icon:
+              - padding-top: 6px
+              - font-size: 13px
+              - opacity: 0.7
+              - width: 22px
+              - height: 22px
+            name:
+              - font-size: 12px
+      - type: custom:button-card
+        entity: sensor.replace_zigbee_device_04_battery
+        show_icon: false
+        show_name: false
+        show_state: false
+        custom_fields:
+          percent: |
+            [[[
+              return `${entity.state}%`;
+            ]]]
+          icon: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <ha-icon
+                  icon="mdi:battery"
+                  style="width:24px;height:24px;color:${color};">
+                </ha-icon>
+              `;
+            ]]]
+          name: sortir leak
+          type: |
+            Battery: CR2032
+          bar: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <div style="width:100%;height:10px;background:rgba(255,255,255,.08);border-radius:999px;">
+                  <div style="width:${entity.state}%;height:100%;background:${color};border-radius:999px;"></div>
+                </div>
+              `;
+            ]]]
+        styles:
+          card:
+            - height: 170px
+            - width: 100%
+            - box-sizing: border-box
+            - border-radius: 18px
+            - padding: 12px
+            - background: rgb(28,28,28)
+          grid:
+            - grid-template-areas: |
+                "percent icon"
+                "name name"
+                "type type"
+                "bar bar"
+            - grid-template-columns: 1fr 30px
+            - grid-template-rows: 70px 30px 20px 30px
+          custom_fields:
+            percent:
+              - font-size: 52px
+              - font-weight: 500
+              - justify-self: center
+              - align-self: center
+            icon:
+              - padding-top: 6px
+              - font-size: 13px
+              - opacity: 0.7
+              - width: 22px
+              - height: 22px
+            name:
+              - font-size: 12px
+              - justify-self: center
+              - text-align: center
+            type:
+              - font-size: 16px
+              - justify-self: center
+            bar:
+              - width: 100%
+              - align-self: end
+              - height: 22px
+              - padding-top: 15px
+      - type: custom:button-card
+        entity: sensor.replace_zigbee_device_05_battery_2
+        show_icon: false
+        show_name: false
+        show_state: false
+        custom_fields:
+          percent: |
+            [[[
+              return `${entity.state}%`;
+            ]]]
+          icon: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <ha-icon
+                  icon="mdi:battery"
+                  style="width:24px;height:24px;color:${color};">
+                </ha-icon>
+              `;
+            ]]]
+          name: bath door
+          type: |
+            Battery: CR2032
+          bar: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <div style="width:100%;height:10px;background:rgba(255,255,255,.08);border-radius:999px;">
+                  <div style="width:${entity.state}%;height:100%;background:${color};border-radius:999px;"></div>
+                </div>
+              `;
+            ]]]
+        styles:
+          card:
+            - height: 170px
+            - width: 100%
+            - box-sizing: border-box
+            - border-radius: 18px
+            - padding: 12px
+            - background: rgb(28,28,28)
+          grid:
+            - grid-template-areas: |
+                "percent icon"
+                "name name"
+                "type type"
+                "bar bar"
+            - grid-template-columns: 1fr 30px
+            - grid-template-rows: 70px 30px 20px 30px
+          custom_fields:
+            percent:
+              - font-size: 52px
+              - font-weight: 500
+              - justify-self: center
+              - align-self: center
+            icon:
+              - padding-top: 6px
+              - font-size: 13px
+              - opacity: 0.7
+              - width: 22px
+              - height: 22px
+            name:
+              - font-size: 12px
+              - justify-self: center
+              - text-align: center
+            type:
+              - font-size: 16px
+              - justify-self: center
+            bar:
+              - width: 100%
+              - align-self: end
+              - height: 22px
+              - padding-top: 15px
+      - type: custom:button-card
+        entity: sensor.replace_zigbee_device_06_battery
+        show_icon: false
+        show_name: false
+        show_state: false
+        custom_fields:
+          percent: |
+            [[[
+              return `${entity.state}%`;
+            ]]]
+          icon: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <ha-icon
+                  icon="mdi:battery"
+                  style="width:24px;height:24px;color:${color};">
+                </ha-icon>
+              `;
+            ]]]
+          name: sortir door
+          type: |
+            Battery: CR2032
+          bar: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <div style="width:100%;height:10px;background:rgba(255,255,255,.08);border-radius:999px;">
+                  <div style="width:${entity.state}%;height:100%;background:${color};border-radius:999px;"></div>
+                </div>
+              `;
+            ]]]
+        styles:
+          card:
+            - height: 170px
+            - width: 100%
+            - box-sizing: border-box
+            - border-radius: 18px
+            - padding: 12px
+            - background: rgb(28,28,28)
+          grid:
+            - grid-template-areas: |
+                "percent icon"
+                "name name"
+                "type type"
+                "bar bar"
+            - grid-template-columns: 1fr 30px
+            - grid-template-rows: 70px 30px 20px 30px
+          custom_fields:
+            percent:
+              - font-size: 52px
+              - font-weight: 500
+              - justify-self: center
+              - align-self: center
+            icon:
+              - padding-top: 6px
+              - font-size: 13px
+              - opacity: 0.7
+              - width: 22px
+              - height: 22px
+            name:
+              - font-size: 12px
+              - justify-self: center
+              - text-align: center
+            type:
+              - font-size: 16px
+              - justify-self: center
+            bar:
+              - width: 100%
+              - align-self: end
+              - height: 22px
+              - padding-top: 15px
+      - type: custom:button-card
+        entity: sensor.plant1_battery
+        show_icon: false
+        show_name: false
+        show_state: false
+        custom_fields:
+          percent: |
+            [[[
+              return `${entity.state}%`;
+            ]]]
+          icon: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <ha-icon
+                  icon="mdi:battery"
+                  style="width:24px;height:24px;color:${color};">
+                </ha-icon>
+              `;
+            ]]]
+          name: plant1
+          type: |
+            Battery: CR2477
+          bar: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <div style="width:100%;height:10px;background:rgba(255,255,255,.08);border-radius:999px;">
+                  <div style="width:${entity.state}%;height:100%;background:${color};border-radius:999px;"></div>
+                </div>
+              `;
+            ]]]
+        styles:
+          card:
+            - height: 170px
+            - width: 100%
+            - box-sizing: border-box
+            - border-radius: 18px
+            - padding: 12px
+            - background: rgb(28,28,28)
+          grid:
+            - grid-template-areas: |
+                "percent icon"
+                "name name"
+                "type type"
+                "bar bar"
+            - grid-template-columns: 1fr 30px
+            - grid-template-rows: 70px 30px 20px 30px
+          custom_fields:
+            percent:
+              - font-size: 52px
+              - font-weight: 500
+              - justify-self: center
+              - align-self: center
+            icon:
+              - padding-top: 6px
+              - font-size: 13px
+              - opacity: 0.7
+              - width: 22px
+              - height: 22px
+            name:
+              - font-size: 12px
+              - justify-self: center
+              - text-align: center
+            type:
+              - font-size: 16px
+              - justify-self: center
+            bar:
+              - width: 100%
+              - align-self: end
+              - height: 22px
+              - padding-top: 15px
+      - type: custom:button-card
+        entity: sensor.replace_zigbee_device_07_battery
+        show_icon: false
+        show_name: false
+        show_state: false
+        custom_fields:
+          percent: |
+            [[[
+              return `${entity.state}%`;
+            ]]]
+          icon: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <ha-icon
+                  icon="mdi:battery"
+                  style="width:24px;height:24px;color:${color};">
+                </ha-icon>
+              `;
+            ]]]
+          name: kumkvat
+          type: |
+            Battery: 2xAAA
+          bar: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <div style="width:100%;height:10px;background:rgba(255,255,255,.08);border-radius:999px;">
+                  <div style="width:${entity.state}%;height:100%;background:${color};border-radius:999px;"></div>
+                </div>
+              `;
+            ]]]
+        styles:
+          card:
+            - height: 170px
+            - width: 100%
+            - box-sizing: border-box
+            - border-radius: 18px
+            - padding: 12px
+            - background: rgb(28,28,28)
+          grid:
+            - grid-template-areas: |
+                "percent icon"
+                "name name"
+                "type type"
+                "bar bar"
+            - grid-template-columns: 1fr 30px
+            - grid-template-rows: 70px 30px 20px 30px
+          custom_fields:
+            percent:
+              - font-size: 52px
+              - font-weight: 500
+              - justify-self: center
+              - align-self: center
+            icon:
+              - padding-top: 6px
+              - font-size: 13px
+              - opacity: 0.7
+              - width: 22px
+              - height: 22px
+            name:
+              - font-size: 12px
+      - type: custom:button-card
+        entity: sensor.replace_zigbee_device_08_battery
+        show_icon: false
+        show_name: false
+        show_state: false
+        custom_fields:
+          percent: |
+            [[[
+              return `${entity.state}%`;
+            ]]]
+          icon: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <ha-icon
+                  icon="mdi:battery"
+                  style="width:24px;height:24px;color:${color};">
+                </ha-icon>
+              `;
+            ]]]
+          name: palm
+          type: |
+            Battery: 2xAAA
+          bar: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <div style="width:100%;height:10px;background:rgba(255,255,255,.08);border-radius:999px;">
+                  <div style="width:${entity.state}%;height:100%;background:${color};border-radius:999px;"></div>
+                </div>
+              `;
+            ]]]
+        styles:
+          card:
+            - height: 170px
+            - width: 100%
+            - box-sizing: border-box
+            - border-radius: 18px
+            - padding: 12px
+            - background: rgb(28,28,28)
+          grid:
+            - grid-template-areas: |
+                "percent icon"
+                "name name"
+                "type type"
+                "bar bar"
+            - grid-template-columns: 1fr 30px
+            - grid-template-rows: 70px 30px 20px 30px
+          custom_fields:
+            percent:
+              - font-size: 52px
+              - font-weight: 500
+              - justify-self: center
+              - align-self: center
+            icon:
+              - padding-top: 6px
+              - font-size: 13px
+              - opacity: 0.7
+              - width: 22px
+              - height: 22px
+            name:
+              - font-size: 12px
+      - type: custom:button-card
+        entity: sensor.plant_sensor_replace_device_id_battery
+        show_icon: false
+        show_name: false
+        show_state: false
+        custom_fields:
+          percent: |
+            [[[
+              return `${entity.state}%`;
+            ]]]
+          icon: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <ha-icon
+                  icon="mdi:battery"
+                  style="width:24px;height:24px;color:${color};">
+                </ha-icon>
+              `;
+            ]]]
+          name: kaktus
+          type: |
+            Battery: CR2032
+          bar: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <div style="width:100%;height:10px;background:rgba(255,255,255,.08);border-radius:999px;">
+                  <div style="width:${entity.state}%;height:100%;background:${color};border-radius:999px;"></div>
+                </div>
+              `;
+            ]]]
+        styles:
+          card:
+            - height: 170px
+            - width: 100%
+            - box-sizing: border-box
+            - border-radius: 18px
+            - padding: 12px
+            - background: rgb(28,28,28)
+          grid:
+            - grid-template-areas: |
+                "percent icon"
+                "name name"
+                "type type"
+                "bar bar"
+            - grid-template-columns: 1fr 30px
+            - grid-template-rows: 70px 30px 20px 30px
+          custom_fields:
+            percent:
+              - font-size: 52px
+              - font-weight: 500
+              - justify-self: center
+              - align-self: center
+            icon:
+              - padding-top: 6px
+              - font-size: 13px
+              - opacity: 0.7
+              - width: 22px
+              - height: 22px
+            name:
+              - font-size: 12px
+      - type: custom:button-card
+        entity: sensor.replace_zigbee_device_05_battery_2
+        show_icon: false
+        show_name: false
+        show_state: false
+        custom_fields:
+          percent: |
+            [[[
+              return `${entity.state}%`;
+            ]]]
+          icon: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <ha-icon
+                  icon="mdi:battery"
+                  style="width:24px;height:24px;color:${color};">
+                </ha-icon>
+              `;
+            ]]]
+          name: bath gerkon
+          type: |
+            Battery: CR1632
+          bar: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <div style="width:100%;height:10px;background:rgba(255,255,255,.08);border-radius:999px;">
+                  <div style="width:${entity.state}%;height:100%;background:${color};border-radius:999px;"></div>
+                </div>
+              `;
+            ]]]
+        styles:
+          card:
+            - height: 170px
+            - width: 100%
+            - box-sizing: border-box
+            - border-radius: 18px
+            - padding: 12px
+            - background: rgb(28,28,28)
+          grid:
+            - grid-template-areas: |
+                "percent icon"
+                "name name"
+                "type type"
+                "bar bar"
+            - grid-template-columns: 1fr 30px
+            - grid-template-rows: 70px 30px 20px 30px
+          custom_fields:
+            percent:
+              - font-size: 52px
+              - font-weight: 500
+              - justify-self: center
+              - align-self: center
+            icon:
+              - padding-top: 6px
+              - font-size: 13px
+              - opacity: 0.7
+              - width: 22px
+              - height: 22px
+            name:
+              - font-size: 12px
+      - type: custom:button-card
+        entity: sensor.replace_zigbee_device_06_battery
+        show_icon: false
+        show_name: false
+        show_state: false
+        custom_fields:
+          percent: |
+            [[[
+              return `${entity.state}%`;
+            ]]]
+          icon: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <ha-icon
+                  icon="mdi:battery"
+                  style="width:24px;height:24px;color:${color};">
+                </ha-icon>
+              `;
+            ]]]
+          name: sortir gerkon
+          type: |
+            Battery: CR1632
+          bar: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <div style="width:100%;height:10px;background:rgba(255,255,255,.08);border-radius:999px;">
+                  <div style="width:${entity.state}%;height:100%;background:${color};border-radius:999px;"></div>
+                </div>
+              `;
+            ]]]
+        styles:
+          card:
+            - height: 170px
+            - width: 100%
+            - box-sizing: border-box
+            - border-radius: 18px
+            - padding: 12px
+            - background: rgb(28,28,28)
+          grid:
+            - grid-template-areas: |
+                "percent icon"
+                "name name"
+                "type type"
+                "bar bar"
+            - grid-template-columns: 1fr 30px
+            - grid-template-rows: 70px 30px 20px 30px
+          custom_fields:
+            percent:
+              - font-size: 52px
+              - font-weight: 500
+              - justify-self: center
+              - align-self: center
+            icon:
+              - padding-top: 6px
+              - font-size: 13px
+              - opacity: 0.7
+              - width: 22px
+              - height: 22px
+            name:
+              - font-size: 12px
+      - type: custom:button-card
+        entity: sensor.sonoff_trv_valve_1_battery
+        show_icon: false
+        show_name: false
+        show_state: false
+        custom_fields:
+          percent: |
+            [[[
+              return `${entity.state}%`;
+            ]]]
+          icon: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <ha-icon
+                  icon="mdi:battery"
+                  style="width:24px;height:24px;color:${color};">
+                </ha-icon>
+              `;
+            ]]]
+          name: sonoff trv valve 1
+          type: |
+            Battery: 2xAA
+          bar: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <div style="width:100%;height:10px;background:rgba(255,255,255,.08);border-radius:999px;">
+                  <div style="width:${entity.state}%;height:100%;background:${color};border-radius:999px;"></div>
+                </div>
+              `;
+            ]]]
+        styles:
+          card:
+            - height: 170px
+            - width: 100%
+            - box-sizing: border-box
+            - border-radius: 18px
+            - padding: 12px
+            - background: rgb(28,28,28)
+          grid:
+            - grid-template-areas: |
+                "percent icon"
+                "name name"
+                "type type"
+                "bar bar"
+            - grid-template-columns: 1fr 30px
+            - grid-template-rows: 70px 30px 20px 30px
+          custom_fields:
+            percent:
+              - font-size: 52px
+              - font-weight: 500
+              - justify-self: center
+              - align-self: center
+            icon:
+              - padding-top: 6px
+              - font-size: 13px
+              - opacity: 0.7
+              - width: 22px
+              - height: 22px
+            name:
+              - font-size: 12px
+      - type: custom:button-card
+        entity: sensor.trv_kitchen_battery
+        show_icon: false
+        show_name: false
+        show_state: false
+        custom_fields:
+          percent: |
+            [[[
+              return `${entity.state}%`;
+            ]]]
+          icon: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <ha-icon
+                  icon="mdi:battery"
+                  style="width:24px;height:24px;color:${color};">
+                </ha-icon>
+              `;
+            ]]]
+          name: sonoff trv kitchen
+          type: |
+            Battery: 2xAA
+          bar: |
+            [[[
+              let color = "#4caf50";
+
+              if (entity.state < 50) color = "#ff9800";
+              if (entity.state < 20) color = "#f44336";
+
+              return `
+                <div style="width:100%;height:10px;background:rgba(255,255,255,.08);border-radius:999px;">
+                  <div style="width:${entity.state}%;height:100%;background:${color};border-radius:999px;"></div>
+                </div>
+              `;
+            ]]]
+        styles:
+          card:
+            - height: 170px
+            - width: 100%
+            - box-sizing: border-box
+            - border-radius: 18px
+            - padding: 12px
+            - background: rgb(28,28,28)
+          grid:
+            - grid-template-areas: |
+                "percent icon"
+                "name name"
+                "type type"
+                "bar bar"
+            - grid-template-columns: 1fr 30px
+            - grid-template-rows: 70px 30px 20px 30px
+          custom_fields:
+            percent:
+              - font-size: 52px
+              - font-weight: 500
+              - justify-self: center
+              - align-self: center
+            icon:
+              - padding-top: 6px
+              - font-size: 13px
+              - opacity: 0.7
+              - width: 22px
+              - height: 22px
+            name:
+              - font-size: 12px
+    show_icon_and_title: false
+  - type: sections
+    max_columns: 8
+    title: System
+    path: test
+    sections:
+      - type: grid
+        cards:
+          - type: markdown
+            content: '## HA Server'
+          - type: gauge
+            entity: sensor.system_monitor_processor_use
+            name: HA CPU Usage
+            needle: false
+            severity:
+              green: 0
+              yellow: 50
+              red: 80
+          - type: sensor
+            entity: sensor.system_monitor_memory_usage
+            name: HA Memory Usage
+            graph: line
+          - type: sensor
+            entity: sensor.system_monitor_processor_temperature
+            name: HA CPU Temp
+            graph: line
+          - type: gauge
+            entity: sensor.system_monitor_disk_use
+            name: System Disk use
+            unit: GiB
+            min: 0
+            max: 440
+          - type: tile
+            entity: sensor.system_monitor_disk_usage
+            name: The HA Disk usage
+      - type: grid
+        cards:
+          - type: markdown
+            content: '## Service PC'
+          - type: gauge
+            entity: sensor.service_pc_gpuload
+            name: Srvc CPU Usage
+            needle: false
+            severity:
+              green: 0
+              yellow: 50
+              red: 80
+          - type: sensor
+            entity: sensor.service_pc_memoryusage
+            name: Srvc Memory Usage
+            graph: line
+          - type: sensor
+            entity: sensor.service_pc_gpuload
+            name: Srvc GPU Usage
+            graph: line
+      - type: grid
+        cards:
+          - type: markdown
+            content: '## Keenetic Voyager Pro'
+          - type: gauge
+            entity: sensor.keenetic_voyager_pro_replace_router_id_cpu_load
+            name: Keenetic CPU Usage
+            min: 0
+            max: 100
+            needle: false
+            severity:
+              green: 0
+              yellow: 50
+              red: 80
+          - type: sensor
+            entity: sensor.keenetic_voyager_pro_replace_router_id_memory_used
+            name: Использование памяти
+            graph: line
+          - type: sensor
+            entity: >-
+              sensor.keenetic_voyager_pro_replace_router_id_gigabitethernet_podkliuchenie_ethernet_downloaded
+            name: Ethernet — загружено
+            graph: line
+          - type: sensor
+            entity: >-
+              sensor.keenetic_voyager_pro_replace_router_id_wireguard_2_replace_wireguard_id_downloaded
+            name: WireGuard 2 — загружено
+            graph: line
+          - type: tile
+            entity: >-
+              binary_sensor.keenetic_voyager_pro_replace_router_id_wireguard_2_replace_wireguard_id_connection
+            name: VPN — WireGuard 2
+            icon: mdi:vpn
+            color: green
+      - type: grid
+        cards:
+          - type: markdown
+            content: '## Резервное копирование'
+          - type: tile
+            entity: sensor.backup_last_successful_automatic_backup
+            name: Последний успешный автобэкап
+            icon: mdi:backup-restore
+    icon: mdi:cpu-64-bit
+    cards: []
